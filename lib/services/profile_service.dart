@@ -11,6 +11,7 @@ class ProfileData {
     this.specialisation = '',
     this.phone = '',
     this.email = '',
+    this.cnic = '',
     this.photoPath,
   });
 
@@ -19,6 +20,7 @@ class ProfileData {
   final String specialisation;
   final String phone;
   final String email;
+  final String cnic;
   final String? photoPath;
 
   ProfileData copyWith({
@@ -27,6 +29,7 @@ class ProfileData {
     String? specialisation,
     String? phone,
     String? email,
+    String? cnic,
     String? photoPath,
   }) {
     return ProfileData(
@@ -35,6 +38,7 @@ class ProfileData {
       specialisation: specialisation ?? this.specialisation,
       phone: phone ?? this.phone,
       email: email ?? this.email,
+      cnic: cnic ?? this.cnic,
       photoPath: photoPath ?? this.photoPath,
     );
   }
@@ -77,6 +81,7 @@ class ProfileService {
       specialisation: _prefs!.getString(AppConstants.keyProfileSpecialisation) ?? '',
       phone: await _secureStorage.read(key: AppConstants.keyProfilePhone) ?? '',
       email: await _secureStorage.read(key: AppConstants.keyProfileEmail) ?? '',
+      cnic: _prefs!.getString(AppConstants.keyProfileCnic) ?? '',
       photoPath: _prefs!.getString(AppConstants.keyProfilePhotoPath),
     );
   }
@@ -88,6 +93,7 @@ class ProfileService {
     await _prefs!.setString(AppConstants.keyProfileSpecialisation, profile.specialisation);
     await _secureStorage.write(key: AppConstants.keyProfilePhone, value: profile.phone);
     await _secureStorage.write(key: AppConstants.keyProfileEmail, value: profile.email);
+    await _prefs!.setString(AppConstants.keyProfileCnic, profile.cnic);
     if (profile.photoPath != null) {
       await _prefs!.setString(AppConstants.keyProfilePhotoPath, profile.photoPath!);
     } else {

@@ -116,6 +116,7 @@ class MenuPanelContent extends ConsumerStatefulWidget {
     required this.onFaqs,
     required this.onAbout,
     required this.onSendFeedback,
+    required this.onCourtSync,
     this.appVersion = '1.0.0',
   });
 
@@ -126,6 +127,7 @@ class MenuPanelContent extends ConsumerStatefulWidget {
   final VoidCallback onFaqs;
   final VoidCallback onAbout;
   final VoidCallback onSendFeedback;
+  final VoidCallback onCourtSync;
   final String appVersion;
 
   @override
@@ -331,6 +333,7 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
             child: Column(
               children: [
                 _staggeredItem(idx++, _menuTile(Icons.person_outline_rounded, 'Profile', widget.onProfile, Colors.blue)),
+                _staggeredItem(idx++, _menuTile(Icons.sync_rounded, 'Court Sync', widget.onCourtSync, Colors.indigo)),
                 _staggeredItem(idx++, _menuTile(Icons.account_balance_rounded, 'Courts', widget.onCourtsManager, Colors.orange)),
                 _staggeredItem(idx++, _menuTile(Icons.settings_outlined, 'Settings', widget.onSettings, Colors.purple)),
                 _staggeredItem(idx++, _menuTile(Icons.help_outline_rounded, 'FAQs', widget.onFaqs, Colors.green)),

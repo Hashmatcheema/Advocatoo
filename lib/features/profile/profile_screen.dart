@@ -21,6 +21,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _specialisationController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final _cnicController = TextEditingController();
   bool _loading = true;
   bool _dirty = false;
   String? _photoPath;
@@ -39,6 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _specialisationController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _cnicController.dispose();
     super.dispose();
   }
 
@@ -51,6 +53,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _specialisationController.text = profile.specialisation;
         _phoneController.text = profile.phone;
         _emailController.text = profile.email;
+        _cnicController.text = profile.cnic;
         _photoPath = profile.photoPath;
         _loading = false;
       });
@@ -96,6 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       specialisation: _specialisationController.text.trim(),
       phone: _phoneController.text.trim(),
       email: _emailController.text.trim(),
+      cnic: _cnicController.text.trim(),
       photoPath: _photoPath,
     );
     await ProfileService.instance.saveProfile(profile);
@@ -209,6 +213,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               border: OutlineInputBorder(),
             ),
             keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _cnicController,
+            decoration: const InputDecoration(
+              labelText: 'CNIC (for Court Sync)',
+              hintText: '12345-6789012-3',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.badge_outlined),
+              helperText: 'Used to fetch your hearings from LHC and DSJ Punjab automatically.',
+            ),
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() => _dirty = true),
           ),
           const SizedBox(height: 24),
           FilledButton(

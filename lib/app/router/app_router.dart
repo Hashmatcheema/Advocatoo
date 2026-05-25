@@ -11,6 +11,7 @@ import '../../features/feedback/feedback_screen.dart';
 import '../../features/case/add_edit_case_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/court_sync/court_sync_screen.dart';
 
 import '../../features/home/home_screen.dart';
 import '../../features/hearings/hearings_screen.dart';
@@ -120,6 +121,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/add-case',
             builder: (context, state) => const AddEditCaseScreen(),
+          ),
+          GoRoute(
+            path: '/court-sync',
+            builder: (context, state) => const CourtSyncScreen(),
           ),
         ],
       )

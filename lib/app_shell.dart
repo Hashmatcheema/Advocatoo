@@ -48,6 +48,7 @@ class _AppShellState extends State<AppShell> {
           onFaqs: () => Navigator.of(dialogContext).pop('/faqs'),
           onAbout: () => Navigator.of(dialogContext).pop('/about'),
           onSendFeedback: () => Navigator.of(dialogContext).pop('/feedback'),
+          onCourtSync: () => Navigator.of(dialogContext).pop('/court-sync'),
           appVersion: '1.0.0',
         );
       }),

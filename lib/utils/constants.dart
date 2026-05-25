@@ -26,6 +26,10 @@ class AppConstants {
   static const String keyProfilePhone = 'profile_phone';
   static const String keyProfileEmail = 'profile_email';
   static const String keyProfilePhotoPath = 'profile_photo_path';
+  static const String keyProfileCnic = 'profile_cnic';
+  static const String keyCourtSyncEnabled = 'court_sync_enabled';
+  static const String keyCourtSyncLastRun = 'court_sync_last_run';
+  static const String keyCourtSyncDsjDistrict = 'court_sync_dsj_district';
   static const String keyReminderHour = 'reminder_hour';
   static const String keyReminderMinute = 'reminder_minute';
   static const String keyExcludedDays = 'excluded_days';
