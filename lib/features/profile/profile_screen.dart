@@ -103,8 +103,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       photoPath: _photoPath,
     );
     await ProfileService.instance.saveProfile(profile);
-    _dirty = false;
     if (mounted) {
+      setState(() => _dirty = false);
       showSuccessFeedback(context, 'Profile saved');
     }
   }
@@ -179,6 +179,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               labelText: 'Full name',
               border: OutlineInputBorder(),
             ),
+            onChanged: (_) => setState(() => _dirty = true),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -187,6 +188,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               labelText: 'Bar Council enrollment number',
               border: OutlineInputBorder(),
             ),
+            onChanged: (_) => setState(() => _dirty = true),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -195,6 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               labelText: 'Specialisation (e.g. Criminal, Civil)',
               border: OutlineInputBorder(),
             ),
+            onChanged: (_) => setState(() => _dirty = true),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -204,6 +207,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               border: OutlineInputBorder(),
             ),
             keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() => _dirty = true),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -213,6 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               border: OutlineInputBorder(),
             ),
             keyboardType: TextInputType.emailAddress,
+            onChanged: (_) => setState(() => _dirty = true),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -226,11 +231,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             keyboardType: TextInputType.number,
             onChanged: (_) => setState(() => _dirty = true),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _save,
-            child: const Text('Save profile'),
           ),
         ],
       ),

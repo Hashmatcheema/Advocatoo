@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
 import 'database/app_database.dart';
+import 'services/database_seeder.dart';
 import 'services/notification_service.dart';
 import 'services/theme_service.dart';
 
@@ -33,6 +34,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final stopwatch = Stopwatch()..start();
 
     await AppDatabase.init();
+    await DatabaseSeeder.seedIfEmpty();
     try {
       await NotificationService.instance.init();
     } catch (_) {
