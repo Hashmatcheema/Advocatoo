@@ -79,11 +79,16 @@ class CourtsManagerScreen extends StatelessWidget {
   }
 
   Future<void> _showAddEditCourtDialog(BuildContext context, {Court? court}) async {
-    final result = await showDialog<Court>(
+    final result = await showModalBottomSheet<Court>(
       context: context,
-      builder: (ctx) => _AddEditCourtDialog(
-        hierarchies: _hierarchies,
-        existingCourt: court,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: _AddEditCourtDialog(
+          hierarchies: _hierarchies,
+          existingCourt: court,
+        ),
       ),
     );
     if (result != null && context.mounted) {
@@ -197,16 +202,25 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.existingCourt != null;
-    return AlertDialog(
-      title: Text(isEdit ? 'Edit Court' : 'Add New Court'),
-      content: SingleChildScrollView(
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(isEdit ? 'Edit Court' : 'Add New Court', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _hierarchy,
-              decoration: const InputDecoration(labelText: 'Hierarchy'),
+              decoration: InputDecoration(
+                labelText: 'Hierarchy',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
               items: widget.hierarchies
                   .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                   .toList(),
@@ -215,26 +229,37 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Court Name'),
+              decoration: InputDecoration(
+                labelText: 'Court Name',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _cityController,
-              decoration: const InputDecoration(labelText: 'City'),
+              decoration: InputDecoration(
+                labelText: 'City',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _save,
+                  child: const Text('Save'),
+                ),
+              ],
             ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

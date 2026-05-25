@@ -59,56 +59,92 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
           ),
         ],
       ),
-      body: StreamBuilder<List<DocumentImage>>(
-        stream: AppDatabase.instance.watchDocumentImagesForFolder(widget.folderId),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-          final images = snapshot.data ?? [];
-          if (images.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.photo_library_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
-                  const SizedBox(height: 16),
-                  const Text('No images. Add from gallery or camera.'),
-                ],
-              ),
-            );
-          }
-          return ReorderableListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: images.length,
-            onReorder: (oldIndex, newIndex) => _reorder(images, oldIndex, newIndex),
-            buildDefaultDragHandles: false,
-            itemBuilder: (context, index) {
-              final img = images[index];
-              return _ImageGridTile(
-                key: ValueKey(img.id),
-                index: index,
-                image: img,
-                onDelete: () => _deleteImage(img),
-                onTap: () => _openViewer(images, index),
-              );
-            },
-          );
-        },
-      ),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
+      body: Column(
         children: [
-          FloatingActionButton.extended(
-            onPressed: () => _pickImage(ImageSource.gallery),
-            icon: const Icon(Icons.photo_library),
-            label: const Text('Gallery'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Folder Images', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F172A),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      builder: (ctx) => SafeArea(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.photo_library),
+                              title: const Text('Gallery'),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                _pickImage(ImageSource.gallery);
+                              },
+                            ),
+                            ListTile(
+                              leading: const Icon(Icons.camera_alt),
+                              title: const Text('Camera'),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                _pickImage(ImageSource.camera);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add Image'),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          FloatingActionButton.extended(
-            onPressed: () => _pickImage(ImageSource.camera),
-            icon: const Icon(Icons.camera_alt),
-            label: const Text('Camera'),
+          Expanded(
+            child: StreamBuilder<List<DocumentImage>>(
+              stream: AppDatabase.instance.watchDocumentImagesForFolder(widget.folderId),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                }
+                final images = snapshot.data ?? [];
+                if (images.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.photo_library_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
+                        const SizedBox(height: 16),
+                        const Text('No images. Add from gallery or camera.'),
+                      ],
+                    ),
+                  );
+                }
+                return ReorderableListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: images.length,
+                  onReorder: (oldIndex, newIndex) => _reorder(images, oldIndex, newIndex),
+                  buildDefaultDragHandles: false,
+                  itemBuilder: (context, index) {
+                    final img = images[index];
+                    return _ImageGridTile(
+                      key: ValueKey(img.id),
+                      index: index,
+                      image: img,
+                      onDelete: () => _deleteImage(img),
+                      onTap: () => _openViewer(images, index),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),

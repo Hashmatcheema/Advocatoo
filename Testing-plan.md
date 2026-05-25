@@ -291,4 +291,3 @@ Below is a concise set of instructions you can paste to Antigravity. It is expli
 **Recommended order of implementation**
 - Provider overrides + in-memory DB harness → unit + DB tests → widget tests → goldens → integration tests → device-matrix runs.
 
-If you want, I can rewrite this into a single “Antigravity command prompt” that tells it exactly what files to create and what naming convention to use for each test suite (unit/widget/golden/integration) with a target pass list for each screen.

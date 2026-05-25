@@ -95,4 +95,5 @@ Desktop.ini
 *.test.dart.bak
 .metadata
 analyze.txt
+analyze_output.txt
 test_out*.txt

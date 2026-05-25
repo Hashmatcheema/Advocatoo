@@ -101,23 +101,23 @@ class _AppShellState extends State<AppShell> {
           onDestinationSelected: _onTabTapped,
           destinations: [
             NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: _buildAnimatedIcon(context, Icons.home),
+              icon: const Icon(Icons.home_outlined, color: Colors.blue),
+              selectedIcon: _buildAnimatedIcon(context, Icons.home, Colors.blue),
               label: 'Home',
             ),
             NavigationDestination(
-              icon: const Icon(Icons.calendar_today_outlined),
-              selectedIcon: _buildAnimatedIcon(context, Icons.calendar_today),
+              icon: const Icon(Icons.calendar_today_outlined, color: Colors.orange),
+              selectedIcon: _buildAnimatedIcon(context, Icons.calendar_today, Colors.orange),
               label: 'Hearings',
             ),
             NavigationDestination(
-              icon: const Icon(Icons.notifications_outlined),
-              selectedIcon: _buildAnimatedIcon(context, Icons.notifications),
+              icon: const Icon(Icons.notifications_outlined, color: Colors.green),
+              selectedIcon: _buildAnimatedIcon(context, Icons.notifications, Colors.green),
               label: 'Activity',
             ),
             NavigationDestination(
-              icon: const Icon(Icons.menu),
-              selectedIcon: _buildAnimatedIcon(context, Icons.menu),
+              icon: const Icon(Icons.menu, color: Colors.purple),
+              selectedIcon: _buildAnimatedIcon(context, Icons.menu, Colors.purple),
               label: 'Menu',
             ),
           ],
@@ -126,16 +126,16 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildAnimatedIcon(BuildContext context, IconData icon) {
+  Widget _buildAnimatedIcon(BuildContext context, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
+        color: color.withOpacity(0.2),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Icon(
         icon,
-        color: Theme.of(context).colorScheme.onPrimaryContainer,
+        color: color,
       ),
     )
     .animate()

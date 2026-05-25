@@ -133,7 +133,10 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
           IconButton(icon: const Icon(Icons.star_outline), onPressed: () {}),
           IconButton(icon: const Icon(Icons.delete), onPressed: _deleteSelectedHearings),
         ],
-        bottom: _buildTabBar(),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: _buildTabBar(_case!),
+        ),
       );
     }
 
@@ -148,13 +151,19 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
           IconButton(icon: const Icon(Icons.star_outline), onPressed: () {}),
           IconButton(icon: const Icon(Icons.delete), onPressed: _deleteSelectedFolders),
         ],
-        bottom: _buildTabBar(),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: _buildTabBar(_case!),
+        ),
       );
     }
 
     return AppBar(
       title: Text(c.title),
-      bottom: _buildTabBar(),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: _buildTabBar(c),
+      ),
       actions: _tabController.index == 0
           ? [
               IconButton(
@@ -172,14 +181,44 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
     );
   }
 
-  TabBar _buildTabBar() {
-    return TabBar(
-      controller: _tabController,
-      tabs: const [
-        Tab(text: 'Overview'),
-        Tab(text: 'Hearings'),
-        Tab(text: 'Documents'),
-      ],
+  Widget _buildTabBar(Case c) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      padding: const EdgeInsets.all(4),
+      height: 48,
+      child: TabBar(
+        controller: _tabController,
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withAlpha(50)),
+        ),
+        labelColor: Theme.of(context).colorScheme.onSurface,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+        tabs: [
+          const Tab(text: 'Overview'),
+          Tab(
+            child: StreamBuilder<List<DocumentFolder>>(
+              stream: AppDatabase.instance.watchDocumentFoldersForCase(widget.caseId),
+              builder: (ctx, snap) => Text('Documents (${snap.data?.length ?? 0})'),
+            ),
+          ),
+          Tab(
+            child: StreamBuilder<List<Hearing>>(
+              stream: AppDatabase.instance.watchHearingsForCase(widget.caseId),
+              builder: (ctx, snap) => Text('Hearings (${snap.data?.length ?? 0})'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -208,8 +247,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
         controller: _tabController,
         children: [
           _overviewTab(c, dateFiledStr),
-          _hearingsTab(),
           _documentsTab(),
+          _hearingsTab(),
         ],
       ),
     );
@@ -256,27 +295,35 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Align(
-                alignment: Alignment.center,
-                child: FilledButton.icon(
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<bool>(
-                        builder: (_) => AddEditHearingScreen(
-                          caseId: widget.caseId,
-                          onSaved: () => setState(() {}),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Case Hearings', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F172A),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    onPressed: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<bool>(
+                          builder: (_) => AddEditHearingScreen(
+                            caseId: widget.caseId,
+                            onSaved: () => setState(() {}),
+                          ),
                         ),
-                      ),
-                    );
-                    if (mounted) setState(() {});
-                  },
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Hearing'),
-                ),
+                      );
+                      if (mounted) setState(() {});
+                    },
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add Hearing'),
+                  ),
+                ],
               ),
             ),
-            if (list.isNotEmpty && _selectedHearingIds.isEmpty)
+            if (list.isNotEmpty && _selectedHearingIds.isNotEmpty)
                TextButton(
                  onPressed: () {
                    setState(() {
@@ -312,17 +359,25 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Align(
-                alignment: Alignment.center,
-                child: FilledButton.icon(
-                  onPressed: () => _showNewFolderDialog(),
-                  icon: const Icon(Icons.create_new_folder),
-                  label: const Text('New folder'),
-                ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                   Text('Case Documents', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                   FilledButton.icon(
+                     style: FilledButton.styleFrom(
+                       backgroundColor: const Color(0xFF0F172A),
+                       foregroundColor: Colors.white,
+                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                     ),
+                     onPressed: _showNewFolderDialog,
+                     icon: const Icon(Icons.add, size: 18),
+                     label: const Text('Add Document'),
+                   ),
+                ],
               ),
             ),
-            if (folders.isNotEmpty && _selectedFolderIds.isEmpty)
+            if (folders.isNotEmpty && _selectedFolderIds.isNotEmpty)
                TextButton(
                  onPressed: () {
                    setState(() {
