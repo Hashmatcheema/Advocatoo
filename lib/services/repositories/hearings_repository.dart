@@ -11,7 +11,11 @@ abstract class HearingsRepository {
   Future<List<Hearing>> getHearingsForDate(String isoDate);
   Future<List<Hearing>> getUpcomingHearings();
   Future<Map<DateTime, int>> getHearingCountByDay();
-  Future<bool> hasHearingOnDate(int caseId, String isoDate, {int? excludeHearingId});
+  Future<bool> hasHearingOnDate(
+    int caseId,
+    String isoDate, {
+    int? excludeHearingId,
+  });
   Future<List<Hearing>> getHearingsFromUntil(String fromIso, String toIso);
   Future<List<Hearing>> getOverdueHearings();
 }
@@ -21,7 +25,8 @@ class DriftHearingsRepository implements HearingsRepository {
   DriftHearingsRepository(this._db);
 
   @override
-  Future<int> insertHearing(HearingsCompanion hearing) => _db.insertHearing(hearing);
+  Future<int> insertHearing(HearingsCompanion hearing) =>
+      _db.insertHearing(hearing);
 
   @override
   Future<bool> updateHearing(Hearing hearing) => _db.updateHearing(hearing);
@@ -33,22 +38,30 @@ class DriftHearingsRepository implements HearingsRepository {
   Future<Hearing?> getHearingById(int id) => _db.getHearingById(id);
 
   @override
-  Stream<List<Hearing>> watchHearingsForCase(int caseId) => _db.watchHearingsForCase(caseId);
+  Stream<List<Hearing>> watchHearingsForCase(int caseId) =>
+      _db.watchHearingsForCase(caseId);
 
   @override
-  Future<List<Hearing>> getHearingsForCase(int caseId) => _db.getHearingsForCase(caseId);
+  Future<List<Hearing>> getHearingsForCase(int caseId) =>
+      _db.getHearingsForCase(caseId);
 
   @override
-  Future<List<Hearing>> getHearingsForDate(String isoDate) => _db.getHearingsForDate(isoDate);
+  Future<List<Hearing>> getHearingsForDate(String isoDate) =>
+      _db.getHearingsForDate(isoDate);
 
   @override
   Future<List<Hearing>> getUpcomingHearings() => _db.getUpcomingHearings();
 
   @override
-  Future<Map<DateTime, int>> getHearingCountByDay() => _db.getHearingCountByDay();
+  Future<Map<DateTime, int>> getHearingCountByDay() =>
+      _db.getHearingCountByDay();
 
   @override
-  Future<bool> hasHearingOnDate(int caseId, String isoDate, {int? excludeHearingId}) =>
+  Future<bool> hasHearingOnDate(
+    int caseId,
+    String isoDate, {
+    int? excludeHearingId,
+  }) =>
       _db.hasHearingOnDate(caseId, isoDate, excludeHearingId: excludeHearingId);
 
   @override

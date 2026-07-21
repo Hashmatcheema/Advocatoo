@@ -4,9 +4,11 @@ import '../../database/app_database.dart';
 abstract class ActivityRepository {
   Future<int> insertActivityLog(ActivityLogCompanion entry);
   Future<List<ActivityLogData>> getRecentActivityLog({int limit = 30});
-  
+
   Future<int> insertNotificationHistory(NotificationHistoryCompanion entry);
-  Future<List<NotificationHistoryData>> getNotificationHistory({int limit = 50});
+  Future<List<NotificationHistoryData>> getNotificationHistory({
+    int limit = 50,
+  });
 }
 
 class DriftActivityRepository implements ActivityRepository {
@@ -14,16 +16,21 @@ class DriftActivityRepository implements ActivityRepository {
   DriftActivityRepository(this._db);
 
   @override
-  Future<int> insertActivityLog(ActivityLogCompanion entry) => _db.insertActivityLog(entry);
+  Future<int> insertActivityLog(ActivityLogCompanion entry) =>
+      _db.insertActivityLog(entry);
 
   @override
-  Future<List<ActivityLogData>> getRecentActivityLog({int limit = 30}) => _db.getRecentActivityLog(limit: limit);
+  Future<List<ActivityLogData>> getRecentActivityLog({int limit = 30}) =>
+      _db.getRecentActivityLog(limit: limit);
 
   @override
-  Future<int> insertNotificationHistory(NotificationHistoryCompanion entry) => _db.insertNotificationHistory(entry);
+  Future<int> insertNotificationHistory(NotificationHistoryCompanion entry) =>
+      _db.insertNotificationHistory(entry);
 
   @override
-  Future<List<NotificationHistoryData>> getNotificationHistory({int limit = 50}) => _db.getNotificationHistory(limit: limit);
+  Future<List<NotificationHistoryData>> getNotificationHistory({
+    int limit = 50,
+  }) => _db.getNotificationHistory(limit: limit);
 }
 
 final activityRepositoryProvider = Provider<ActivityRepository>((ref) {

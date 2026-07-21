@@ -27,8 +27,10 @@ class FeedbackScreen extends StatelessWidget {
 
   String _encodeQuery(Map<String, String> query) {
     return query.entries
-        .map((e) =>
-            '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
+        .map(
+          (e) =>
+              '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
+        )
         .join('&');
   }
 
@@ -50,9 +52,7 @@ class FeedbackScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Send Feedback'),
-      ),
+      appBar: AppBar(title: const Text('Send Feedback')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

@@ -5,7 +5,6 @@ import 'package:skeletonizer/skeletonizer.dart';
 import '../../database/app_database.dart';
 import '../../utils/constants.dart';
 
-/// Upcoming hearings list from DB; tap to open HearingDetailScreen.
 class UpcomingHearingsList extends StatelessWidget {
   const UpcomingHearingsList({
     super.key,
@@ -22,9 +21,11 @@ class UpcomingHearingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final count = isLoading ? 5 : hearings.length;
     return Skeletonizer(
       enabled: isLoading,
+      enableSwitchAnimation: true,
       child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -36,14 +37,18 @@ class UpcomingHearingsList extends StatelessWidget {
             return Card(
               child: ListTile(
                 title: Text('Case • DD/MM/YYYY • 10:00 AM'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
             );
           }
           final h = hearings[index];
           final dateStr = h.hearingDate.length >= 10
-              ? DateFormat(AppConstants.dateFormatPattern)
-                  .format(DateTime.parse(h.hearingDate))
+              ? DateFormat(
+                  AppConstants.dateFormatPattern,
+                ).format(DateTime.parse(h.hearingDate))
               : h.hearingDate;
           String timeStr = '—';
           if (h.hearingTime != null && h.hearingTime!.length >= 5) {
@@ -51,8 +56,7 @@ class UpcomingHearingsList extends StatelessWidget {
             if (parts.length >= 2) {
               final hour = int.tryParse(parts[0]) ?? 0;
               final minute = int.tryParse(parts[1]) ?? 0;
-              timeStr =
-                  TimeOfDay(hour: hour, minute: minute).format(context);
+              timeStr = TimeOfDay(hour: hour, minute: minute).format(context);
             }
           }
           final title = caseTitles[h.caseId] ?? 'Case';
@@ -60,7 +64,10 @@ class UpcomingHearingsList extends StatelessWidget {
             child: ListTile(
               title: Text(title),
               subtitle: Text('$dateStr • $timeStr • ${h.purpose ?? 'Hearing'}'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: Icon(
+                Icons.chevron_right,
+                color: colorScheme.onSurfaceVariant,
+              ),
               onTap: onHearingTap != null ? () => onHearingTap!(h) : null,
             ),
           );

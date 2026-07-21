@@ -23,43 +23,56 @@ class DriftDocumentsRepository implements DocumentsRepository {
   DriftDocumentsRepository(this._db);
 
   @override
-  Future<int> insertDocumentFolder(DocumentFoldersCompanion folder) => _db.insertDocumentFolder(folder);
+  Future<int> insertDocumentFolder(DocumentFoldersCompanion folder) =>
+      _db.insertDocumentFolder(folder);
 
   @override
-  Future<bool> updateDocumentFolder(DocumentFolder folder) => _db.updateDocumentFolder(folder);
+  Future<bool> updateDocumentFolder(DocumentFolder folder) =>
+      _db.updateDocumentFolder(folder);
 
   @override
-  Future<int> deleteDocumentFolder(DocumentFolder folder) => _db.deleteDocumentFolder(folder);
+  Future<int> deleteDocumentFolder(DocumentFolder folder) =>
+      _db.deleteDocumentFolder(folder);
 
   @override
-  Future<DocumentFolder?> getDocumentFolderById(int id) => _db.getDocumentFolderById(id);
+  Future<DocumentFolder?> getDocumentFolderById(int id) =>
+      _db.getDocumentFolderById(id);
 
   @override
-  Stream<List<DocumentFolder>> watchDocumentFoldersForCase(int caseId) => _db.watchDocumentFoldersForCase(caseId);
+  Stream<List<DocumentFolder>> watchDocumentFoldersForCase(int caseId) =>
+      _db.watchDocumentFoldersForCase(caseId);
 
   @override
-  Future<List<DocumentFolder>> getDocumentFoldersForCase(int caseId) => _db.getDocumentFoldersForCase(caseId);
+  Future<List<DocumentFolder>> getDocumentFoldersForCase(int caseId) =>
+      _db.getDocumentFoldersForCase(caseId);
 
   @override
-  Future<int> insertDocumentImage(DocumentImagesCompanion image) => _db.insertDocumentImage(image);
+  Future<int> insertDocumentImage(DocumentImagesCompanion image) =>
+      _db.insertDocumentImage(image);
 
   @override
-  Future<bool> updateDocumentImage(DocumentImage image) => _db.updateDocumentImage(image);
+  Future<bool> updateDocumentImage(DocumentImage image) =>
+      _db.updateDocumentImage(image);
 
   @override
-  Future<int> deleteDocumentImage(DocumentImage image) => _db.deleteDocumentImage(image);
+  Future<int> deleteDocumentImage(DocumentImage image) =>
+      _db.deleteDocumentImage(image);
 
   @override
-  Future<DocumentImage?> getDocumentImageById(int id) => _db.getDocumentImageById(id);
+  Future<DocumentImage?> getDocumentImageById(int id) =>
+      _db.getDocumentImageById(id);
 
   @override
-  Stream<List<DocumentImage>> watchDocumentImagesForFolder(int folderId) => _db.watchDocumentImagesForFolder(folderId);
+  Stream<List<DocumentImage>> watchDocumentImagesForFolder(int folderId) =>
+      _db.watchDocumentImagesForFolder(folderId);
 
   @override
-  Future<List<DocumentImage>> getDocumentImagesForFolder(int folderId) => _db.getDocumentImagesForFolder(folderId);
+  Future<List<DocumentImage>> getDocumentImagesForFolder(int folderId) =>
+      _db.getDocumentImagesForFolder(folderId);
 
   @override
-  Future<int> countImagesInFolder(int folderId) => _db.countImagesInFolder(folderId);
+  Future<int> countImagesInFolder(int folderId) =>
+      _db.countImagesInFolder(folderId);
 }
 
 final documentsRepositoryProvider = Provider<DocumentsRepository>((ref) {

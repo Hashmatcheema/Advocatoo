@@ -13,9 +13,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('About'),
-      ),
+      appBar: AppBar(title: const Text('About')),
       body: Padding(
         padding: const EdgeInsets.all(AppConstants.screenPadding),
         child: Column(
@@ -23,13 +21,16 @@ class AboutScreen extends StatelessWidget {
           children: [
             const SizedBox(height: 24),
             Text(
-              'Advocato',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  'Advocato',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-              textAlign: TextAlign.center,
-            ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.1, end: 0, duration: 400.ms),
+                  textAlign: TextAlign.center,
+                )
+                .animate()
+                .fadeIn(duration: 400.ms)
+                .slideY(begin: -0.1, end: 0, duration: 400.ms),
             const SizedBox(height: 8),
             Text(
               'Legal Practice Management for Pakistani Lawyers',
@@ -38,17 +39,20 @@ class AboutScreen extends StatelessWidget {
             ).animate().fadeIn(duration: 400.ms, delay: 100.ms),
             const SizedBox(height: 24),
             Card(
-              child: ListTile(
-                title: const Text('Version'),
-                trailing: Text('$appVersion+$buildNumber'),
-              ),
-            ).animate().fadeIn(duration: 300.ms, delay: 200.ms).slideX(begin: 0.05, end: 0, duration: 300.ms),
+                  child: ListTile(
+                    title: const Text('Version'),
+                    trailing: Text('$appVersion+$buildNumber'),
+                  ),
+                )
+                .animate()
+                .fadeIn(duration: 300.ms, delay: 200.ms)
+                .slideX(begin: 0.05, end: 0, duration: 300.ms),
             const SizedBox(height: 24),
             Text(
               'Credits',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ).animate().fadeIn(duration: 300.ms, delay: 300.ms),
             const SizedBox(height: 8),
             Text(

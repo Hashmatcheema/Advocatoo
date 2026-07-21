@@ -42,7 +42,8 @@ class BackupRestoreService {
 
       final path = await FilePicker.platform.saveFile(
         dialogTitle: 'Save Backup',
-        fileName: 'advocatoo_backup_${DateTime.now().millisecondsSinceEpoch}.json',
+        fileName:
+            'advocatoo_backup_${DateTime.now().millisecondsSinceEpoch}.json',
         type: FileType.custom,
         allowedExtensions: ['json'],
       );
@@ -68,7 +69,9 @@ class BackupRestoreService {
         final tempDir = Directory.systemTemp;
         final tempFile = File('${tempDir.path}/advocatoo_backup.json');
         await tempFile.writeAsString(jsonStr);
-        await Share.shareXFiles([XFile(tempFile.path)], subject: 'Advocatoo Backup');
+        await Share.shareXFiles([
+          XFile(tempFile.path),
+        ], subject: 'Advocatoo Backup');
       }
       return true;
     } catch (e) {
@@ -96,32 +99,57 @@ class BackupRestoreService {
       }
 
       final data = jsonDecode(jsonStr) as Map<String, dynamic>;
-      
+
       await _db.transaction(() async {
         // Note: this approach replaces data if IDs match or inserts new.
         if (data['courts'] != null) {
           for (var c in data['courts']) {
-            await _db.into(_db.courts).insert(Court.fromJson(c).toCompanion(true), mode: InsertMode.replace);
+            await _db
+                .into(_db.courts)
+                .insert(
+                  Court.fromJson(c).toCompanion(true),
+                  mode: InsertMode.replace,
+                );
           }
         }
         if (data['cases'] != null) {
           for (var c in data['cases']) {
-            await _db.into(_db.cases).insert(Case.fromJson(c).toCompanion(true), mode: InsertMode.replace);
+            await _db
+                .into(_db.cases)
+                .insert(
+                  Case.fromJson(c).toCompanion(true),
+                  mode: InsertMode.replace,
+                );
           }
         }
         if (data['hearings'] != null) {
           for (var h in data['hearings']) {
-            await _db.into(_db.hearings).insert(Hearing.fromJson(h).toCompanion(true), mode: InsertMode.replace);
+            await _db
+                .into(_db.hearings)
+                .insert(
+                  Hearing.fromJson(h).toCompanion(true),
+                  mode: InsertMode.replace,
+                );
           }
         }
         if (data['documentFolders'] != null) {
           for (var f in data['documentFolders']) {
-            await _db.into(_db.documentFolders).insert(DocumentFolder.fromJson(f).toCompanion(true), mode: InsertMode.replace);
+            await _db
+                .into(_db.documentFolders)
+                .insert(
+                  DocumentFolder.fromJson(f).toCompanion(true),
+                  mode: InsertMode.replace,
+                );
           }
         }
         if (data['documentImages'] != null) {
           for (var i in data['documentImages']) {
-            await _db.into(_db.documentImages).insert(DocumentImage.fromJson(i).toCompanion(true), mode: InsertMode.replace);
+            await _db
+                .into(_db.documentImages)
+                .insert(
+                  DocumentImage.fromJson(i).toCompanion(true),
+                  mode: InsertMode.replace,
+                );
           }
         }
       });
@@ -133,4 +161,6 @@ class BackupRestoreService {
   }
 }
 
-final backupRestoreServiceProvider = Provider((ref) => BackupRestoreService(AppDatabase.instance));
+final backupRestoreServiceProvider = Provider(
+  (ref) => BackupRestoreService(AppDatabase.instance),
+);

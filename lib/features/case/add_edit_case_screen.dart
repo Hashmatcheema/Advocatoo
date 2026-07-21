@@ -1,18 +1,14 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../database/app_database.dart';
 import '../../utils/constants.dart';
 import '../../widgets/feedback_overlay.dart';
 
-/// Full-screen Add/Edit Case modal. Title required; Cancel confirms if dirty.
 class AddEditCaseScreen extends StatefulWidget {
-  const AddEditCaseScreen({
-    super.key,
-    this.caseId,
-    this.onSaved,
-  });
+  const AddEditCaseScreen({super.key, this.caseId, this.onSaved});
 
   final int? caseId;
   final VoidCallback? onSaved;
@@ -117,10 +113,8 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
   Future<void> _showAddCourt() async {
     final result = await showDialog<Court>(
       context: context,
-      builder: (ctx) => _AddCourtDialog(
-        hierarchies: _hierarchies,
-        existingCourts: _courts,
-      ),
+      builder: (ctx) =>
+          _AddCourtDialog(hierarchies: _hierarchies, existingCourts: _courts),
     );
     if (result != null && mounted) {
       setState(() {
@@ -133,6 +127,7 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
   }
 
   Future<void> _save() async {
+    HapticFeedback.mediumImpact();
     final title = _titleController.text.trim();
     if (title.isEmpty) {
       showErrorFeedback(context, 'Case title is required');
@@ -143,53 +138,92 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
       final c = await AppDatabase.instance.getCaseById(widget.caseId!);
       if (c != null) {
         final reg = _regNumberController.text.trim();
-        final dateStr = _dateFiled != null ? DateFormat('yyyy-MM-dd').format(_dateFiled!) : null;
+        final dateStr = _dateFiled != null
+            ? DateFormat('yyyy-MM-dd').format(_dateFiled!)
+            : null;
         final bench = _benchController.text.trim();
         final room = _courtroomController.text.trim();
         final clientName = _clientNameController.text.trim();
         final clientPhone = _clientPhoneController.text.trim();
         final notes = _notesController.text.trim();
-        await AppDatabase.instance.updateCase(c.copyWith(
-          title: title,
-          caseType: Value(_caseType),
-          status: _status,
-          registrationNumber: Value(reg.isEmpty ? null : reg),
-          dateFiled: Value(dateStr),
-          courtId: Value(_courtId),
-          bench: Value(bench.isEmpty ? null : bench),
-          courtroomNumber: Value(room.isEmpty ? null : room),
-          clientName: Value(clientName.isEmpty ? null : clientName),
-          clientPhone: Value(clientPhone.isEmpty ? null : clientPhone),
-          notes: Value(notes.isEmpty ? null : notes),
-          updatedAt: now,
-        ));
+        await AppDatabase.instance.updateCase(
+          c.copyWith(
+            title: title,
+            caseType: Value(_caseType),
+            status: _status,
+            registrationNumber: Value(reg.isEmpty ? null : reg),
+            dateFiled: Value(dateStr),
+            courtId: Value(_courtId),
+            bench: Value(bench.isEmpty ? null : bench),
+            courtroomNumber: Value(room.isEmpty ? null : room),
+            clientName: Value(clientName.isEmpty ? null : clientName),
+            clientPhone: Value(clientPhone.isEmpty ? null : clientPhone),
+            notes: Value(notes.isEmpty ? null : notes),
+            updatedAt: now,
+          ),
+        );
       }
     } else {
-      final caseId = await AppDatabase.instance.insertCase(CasesCompanion.insert(
-        title: title,
-        caseType: Value(_caseType),
-        status: Value(_status),
-        registrationNumber: Value(_regNumberController.text.trim().isEmpty ? null : _regNumberController.text.trim()),
-        dateFiled: Value(_dateFiled != null ? DateFormat('yyyy-MM-dd').format(_dateFiled!) : null),
-        courtId: Value(_courtId),
-        bench: Value(_benchController.text.trim().isEmpty ? null : _benchController.text.trim()),
-        courtroomNumber: Value(_courtroomController.text.trim().isEmpty ? null : _courtroomController.text.trim()),
-        clientName: Value(_clientNameController.text.trim().isEmpty ? null : _clientNameController.text.trim()),
-        clientPhone: Value(_clientPhoneController.text.trim().isEmpty ? null : _clientPhoneController.text.trim()),
-        notes: Value(_notesController.text.trim().isEmpty ? null : _notesController.text.trim()),
-        createdAt: now,
-        updatedAt: now,
-      ));
-      await AppDatabase.instance.insertActivityLog(ActivityLogCompanion.insert(
-        type: 'case_added',
-        caseId: Value(caseId),
-        title: 'Case "$title" added',
-        createdAt: now,
-      ));
+      final caseId = await AppDatabase.instance.insertCase(
+        CasesCompanion.insert(
+          title: title,
+          caseType: Value(_caseType),
+          status: Value(_status),
+          registrationNumber: Value(
+            _regNumberController.text.trim().isEmpty
+                ? null
+                : _regNumberController.text.trim(),
+          ),
+          dateFiled: Value(
+            _dateFiled != null
+                ? DateFormat('yyyy-MM-dd').format(_dateFiled!)
+                : null,
+          ),
+          courtId: Value(_courtId),
+          bench: Value(
+            _benchController.text.trim().isEmpty
+                ? null
+                : _benchController.text.trim(),
+          ),
+          courtroomNumber: Value(
+            _courtroomController.text.trim().isEmpty
+                ? null
+                : _courtroomController.text.trim(),
+          ),
+          clientName: Value(
+            _clientNameController.text.trim().isEmpty
+                ? null
+                : _clientNameController.text.trim(),
+          ),
+          clientPhone: Value(
+            _clientPhoneController.text.trim().isEmpty
+                ? null
+                : _clientPhoneController.text.trim(),
+          ),
+          notes: Value(
+            _notesController.text.trim().isEmpty
+                ? null
+                : _notesController.text.trim(),
+          ),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await AppDatabase.instance.insertActivityLog(
+        ActivityLogCompanion.insert(
+          type: 'case_added',
+          caseId: Value(caseId),
+          title: 'Case "$title" added',
+          createdAt: now,
+        ),
+      );
     }
     if (mounted) {
       final isEdit = widget.caseId != null;
-      showSuccessFeedback(context, isEdit ? 'Case updated' : 'Case "$title" added');
+      showSuccessFeedback(
+        context,
+        isEdit ? 'Case updated' : 'Case "$title" added',
+      );
       widget.onSaved?.call();
       Navigator.of(context).pop();
     }
@@ -232,14 +266,8 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
       appBar: AppBar(
         title: Text(widget.caseId != null ? 'Edit Case' : 'Add Case'),
         actions: [
-          TextButton(
-            onPressed: _cancel,
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: _save,
-            child: const Text('Save'),
-          ),
+          TextButton(onPressed: _cancel, child: const Text('Cancel')),
+          FilledButton(onPressed: _save, child: const Text('Save')),
           const SizedBox(width: 8),
         ],
       ),
@@ -255,8 +283,9 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
                   controller: _titleController,
                   decoration: _rounded('Case Title *', hint: 'Required'),
                   onChanged: (_) => _markDirty(),
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Title is required' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Title is required'
+                      : null,
                 ),
               ),
               const SizedBox(height: 16),
@@ -265,9 +294,14 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
                   key: ValueKey('caseType_$_caseType'),
                   initialValue: _caseType,
                   isExpanded: true,
-                  borderRadius: BorderRadius.circular(20),
-                  dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-                  decoration: _rounded('Case Type', suffixIcon: const Icon(Icons.arrow_drop_down)),
+                  borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+                  dropdownColor: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest,
+                  decoration: _rounded(
+                    'Case Type',
+                    suffixIcon: const Icon(Icons.arrow_drop_down),
+                  ),
                   items: _caseTypes
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                       .toList(),
@@ -291,13 +325,20 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
               _shadowed(
                 InkWell(
                   onTap: _pickDate,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(AdvocatoRadius.pill),
                   child: InputDecorator(
-                    decoration: _rounded('Date Filed', suffixIcon: const Icon(Icons.calendar_today_rounded, size: 20)),
+                    decoration: _rounded(
+                      'Date Filed',
+                      suffixIcon: const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 20,
+                      ),
+                    ),
                     child: Text(
                       _dateFiled != null
-                          ? DateFormat(AppConstants.dateFormatPattern)
-                              .format(_dateFiled!)
+                          ? DateFormat(
+                              AppConstants.dateFormatPattern,
+                            ).format(_dateFiled!)
                           : 'Select date',
                     ),
                   ),
@@ -308,17 +349,25 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
                 _shadowed(
                   SwitchListTile(
                     title: const Text('Case Status (Active)'),
-                    subtitle: Text(_status == 'Active' ? 'Case is currently active' : 'Case is resolved/closed'),
+                    subtitle: Text(
+                      _status == 'Active'
+                          ? 'Case is currently active'
+                          : 'Case is resolved/closed',
+                    ),
                     value: _status == 'Active',
-                    activeTrackColor: Theme.of(context).colorScheme.primary,
-                    inactiveThumbColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                    activeTrackColor: const Color(0xFF3D7A4A),
+                    inactiveThumbColor: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant,
                     onChanged: (val) {
                       setState(() {
                         _status = val ? 'Active' : 'Closed';
                         _markDirty();
                       });
                     },
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AdvocatoRadius.pill),
+                    ),
                   ),
                 ),
               ],
@@ -333,14 +382,19 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
               ),
             ]),
             _section('Court Details', [
-                _shadowed(
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('hierarchy_$_courtHierarchy'),
-                    initialValue: _courtHierarchy,
-                    isExpanded: true,
-                  borderRadius: BorderRadius.circular(20),
-                  dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-                  decoration: _rounded('Court Hierarchy Level', suffixIcon: const Icon(Icons.arrow_drop_down)),
+              _shadowed(
+                DropdownButtonFormField<String>(
+                  key: ValueKey('hierarchy_$_courtHierarchy'),
+                  initialValue: _courtHierarchy,
+                  isExpanded: true,
+                  borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+                  dropdownColor: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest,
+                  decoration: _rounded(
+                    'Court Hierarchy Level',
+                    suffixIcon: const Icon(Icons.arrow_drop_down),
+                  ),
                   items: _hierarchies
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                       .toList(),
@@ -362,22 +416,33 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
                         key: ValueKey('court_$_courtId'),
                         initialValue: _courtId,
                         isExpanded: true,
-                        borderRadius: BorderRadius.circular(20),
-                        dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-                        decoration: _rounded('Court Name', suffixIcon: const Icon(Icons.arrow_drop_down)),
+                        borderRadius: BorderRadius.circular(
+                          AdvocatoRadius.medium,
+                        ),
+                        dropdownColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
+                        decoration: _rounded(
+                          'Court Name',
+                          suffixIcon: const Icon(Icons.arrow_drop_down),
+                        ),
                         items: [
                           const DropdownMenuItem<int>(
                             value: null,
                             child: Text('-- Select --'),
                           ),
                           ..._courts
-                              .where((c) =>
-                                  _courtHierarchy == null ||
-                                  c.hierarchy == _courtHierarchy)
-                              .map((c) => DropdownMenuItem<int>(
-                                    value: c.id,
-                                    child: Text(c.name),
-                                  )),
+                              .where(
+                                (c) =>
+                                    _courtHierarchy == null ||
+                                    c.hierarchy == _courtHierarchy,
+                              )
+                              .map(
+                                (c) => DropdownMenuItem<int>(
+                                  value: c.id,
+                                  child: Text(c.name),
+                                ),
+                              ),
                         ],
                         onChanged: (v) {
                           setState(() {
@@ -396,7 +461,12 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
                     ),
                     child: IconButton(
                       onPressed: _showAddCourt,
-                      icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSecondaryContainer),
+                      icon: Icon(
+                        Icons.add,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSecondaryContainer,
+                      ),
                       tooltip: 'Add New Court',
                     ),
                   ),
@@ -445,44 +515,43 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
   }
 
   Widget _shadowed(Widget child) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(AdvocatoRadius.pill),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+        ),
       ),
       child: child,
     );
   }
 
-  /// Rounded pill-shaped InputDecoration matching the home search bar style.
   InputDecoration _rounded(String label, {String? hint, Widget? suffixIcon}) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
       suffixIcon: suffixIcon,
-      fillColor: Colors.transparent, // background comes from _shadowed
+      fillColor: Colors.transparent,
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(28),
-        borderSide: BorderSide.none, // Removes default border, using shadowed container instead
+        borderRadius: BorderRadius.circular(AdvocatoRadius.pill),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(28),
-        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+        borderRadius: BorderRadius.circular(AdvocatoRadius.pill),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.5,
+        ),
       ),
     );
   }
 
   Widget _section(String title, List<Widget> children) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -493,17 +562,19 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
             child: Text(
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                fontWeight: FontWeight.w600,
+                color: colorScheme.primary,
+              ),
             ),
           ),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withAlpha(60)),
-              color: Theme.of(context).colorScheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AdvocatoRadius.large),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+              ),
+              color: colorScheme.surfaceContainerLowest,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -551,11 +622,17 @@ class _AddCourtDialogState extends State<_AddCourtDialog> {
       showErrorFeedback(context, 'Select court hierarchy');
       return;
     }
-    final id = await AppDatabase.instance.insertCourt(CourtsCompanion.insert(
-      name: name,
-      hierarchy: _hierarchy!,
-      city: Value(_cityController.text.trim().isEmpty ? null : _cityController.text.trim()),
-    ));
+    final id = await AppDatabase.instance.insertCourt(
+      CourtsCompanion.insert(
+        name: name,
+        hierarchy: _hierarchy!,
+        city: Value(
+          _cityController.text.trim().isEmpty
+              ? null
+              : _cityController.text.trim(),
+        ),
+      ),
+    );
     final court = await AppDatabase.instance.getCourtById(id);
     if (court != null && mounted) Navigator.of(context).pop(court);
   }
@@ -595,10 +672,7 @@ class _AddCourtDialogState extends State<_AddCourtDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
+        FilledButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }

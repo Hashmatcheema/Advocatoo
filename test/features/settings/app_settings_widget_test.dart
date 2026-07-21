@@ -5,36 +5,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ---------------------------------------------------------------------------
-// Fake notifier: returns a preset state without hitting ThemeService/SharedPrefs.
+// Fake notifier: injects a preset *initial* state via build(). The production
+// mutators (setThemeMode / setLargeText) are intentionally NOT overridden, so
+// the tests exercise the real notifier logic — those mutators persist through
+// ThemeService, which is backed by the mocked SharedPreferences below.
+//
+// In Riverpod 3 a Notifier's `state` can only be used once the framework has
+// initialised it, so every test drives the notifier through a ProviderContainer
+// rather than newing it directly.
 // ---------------------------------------------------------------------------
 
 class _FakeSettingsNotifier extends AppSettingsNotifier {
-  final AppSettings initial;
   _FakeSettingsNotifier(this.initial);
+
+  final AppSettings initial;
 
   @override
   AppSettings build() => initial;
-
-  // Override mutators so they don't touch SharedPreferences.
-  @override
-  Future<void> setThemeMode(ThemeMode mode) async {
-    state = state.copyWith(themeMode: mode);
-  }
-
-  @override
-  Future<void> setLargeText(bool enabled) async {
-    state = state.copyWith(largeText: enabled);
-  }
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 void main() {
   setUpAll(() {
     SharedPreferences.setMockInitialValues({});
   });
+
+  /// Creates a [ProviderContainer] with the settings provider overridden to a
+  /// notifier seeded with [initial]. Riverpod owns the lifecycle, so reading
+  /// `state` is valid (unlike instantiating a Notifier by hand).
+  ProviderContainer makeContainer([AppSettings initial = const AppSettings()]) {
+    final container = ProviderContainer(
+      overrides: [
+        appSettingsProvider.overrideWith(() => _FakeSettingsNotifier(initial)),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
 
   group('AppSettings provider — theme mode toggles', () {
     test('default theme mode is system', () {
@@ -43,26 +49,28 @@ void main() {
     });
 
     test('setThemeMode(dark) updates state to dark', () async {
-      final notifier = _FakeSettingsNotifier(const AppSettings());
-      notifier.build(); // initialise
+      final container = makeContainer();
+      final notifier = container.read(appSettingsProvider.notifier);
       await notifier.setThemeMode(ThemeMode.dark);
-      expect(notifier.state.themeMode, ThemeMode.dark);
+      expect(container.read(appSettingsProvider).themeMode, ThemeMode.dark);
     });
 
     test('setThemeMode(light) updates state to light', () async {
-      final notifier = _FakeSettingsNotifier(
+      final container = makeContainer(
         const AppSettings(themeMode: ThemeMode.dark),
       );
+      final notifier = container.read(appSettingsProvider.notifier);
       await notifier.setThemeMode(ThemeMode.light);
-      expect(notifier.state.themeMode, ThemeMode.light);
+      expect(container.read(appSettingsProvider).themeMode, ThemeMode.light);
     });
 
     test('setThemeMode(system) resets to system', () async {
-      final notifier = _FakeSettingsNotifier(
+      final container = makeContainer(
         const AppSettings(themeMode: ThemeMode.dark),
       );
+      final notifier = container.read(appSettingsProvider.notifier);
       await notifier.setThemeMode(ThemeMode.system);
-      expect(notifier.state.themeMode, ThemeMode.system);
+      expect(container.read(appSettingsProvider).themeMode, ThemeMode.system);
     });
   });
 
@@ -72,22 +80,24 @@ void main() {
     });
 
     test('setLargeText(true) updates state', () async {
-      final notifier = _FakeSettingsNotifier(const AppSettings());
+      final container = makeContainer();
+      final notifier = container.read(appSettingsProvider.notifier);
       await notifier.setLargeText(true);
-      expect(notifier.state.largeText, true);
+      expect(container.read(appSettingsProvider).largeText, true);
     });
 
     test('setLargeText(false) from true resets state', () async {
-      final notifier = _FakeSettingsNotifier(
-        const AppSettings(largeText: true),
-      );
+      final container = makeContainer(const AppSettings(largeText: true));
+      final notifier = container.read(appSettingsProvider.notifier);
       await notifier.setLargeText(false);
-      expect(notifier.state.largeText, false);
+      expect(container.read(appSettingsProvider).largeText, false);
     });
   });
 
   group('AppSettings widget reflects provider state', () {
-    testWidgets('default state shows system theme and largeText false', (tester) async {
+    testWidgets('default state shows system theme and largeText false', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

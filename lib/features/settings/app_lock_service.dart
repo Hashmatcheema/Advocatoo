@@ -19,8 +19,12 @@ class AppLockService {
     if (!settings.appLockEnabled) return true;
 
     try {
-      final canAuthenticate = await _auth.canCheckBiometrics || await _auth.isDeviceSupported();
-      if (!canAuthenticate) return true; // If device doesn't support it, allow access
+      final canAuthenticate =
+          await _auth.canCheckBiometrics || await _auth.isDeviceSupported();
+      // If device doesn't support biometrics, allow access.
+      if (!canAuthenticate) {
+        return true;
+      }
 
       return await _auth.authenticate(
         localizedReason: 'Please authenticate to access Advocatoo',

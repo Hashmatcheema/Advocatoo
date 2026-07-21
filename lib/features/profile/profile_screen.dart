@@ -1,13 +1,16 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/profile_service.dart';
 import '../../utils/constants.dart';
+import '../../utils/validators.dart';
 import '../../widgets/feedback_overlay.dart';
-import 'profile_photo_io.dart' if (dart.library.html) 'profile_photo_stub.dart' as photo;
+import 'profile_photo_io.dart'
+    if (dart.library.html) 'profile_photo_stub.dart'
+    as photo;
 
-/// Profile screen: photo, name, bar number, specialisation, contact (Increment 6).
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -83,7 +86,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     if (source == null || !mounted) return;
-    final XFile? file = await _imagePicker.pickImage(source: source, imageQuality: 85);
+    final XFile? file = await _imagePicker.pickImage(
+      source: source,
+      imageQuality: 85,
+    );
     if (file == null || !mounted) return;
     final path = await photo.profileSavePickedFile(file.path);
     if (mounted && path != null) {
@@ -111,6 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     if (_loading) {
       return Scaffold(
         appBar: AppBar(title: const Text('Profile')),
@@ -127,8 +134,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: const Text('Discard changes?'),
             content: const Text('You have unsaved changes.'),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Keep')),
-              TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Discard')),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Keep'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Discard'),
+              ),
             ],
           ),
         );
@@ -137,104 +150,134 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Profile'),
-          actions: [
-            TextButton(
-              onPressed: _save,
-              child: const Text('Save'),
-            ),
-          ],
+          actions: [TextButton(onPressed: _save, child: const Text('Save'))],
         ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppConstants.screenPadding),
-        children: [
-          const SizedBox(height: 16),
-          Center(
-            child: GestureDetector(
-              onTap: _pickPhoto,
-              child: CircleAvatar(
-                radius: 48,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                backgroundImage: photo.profileImageProvider(_photoPath),
-                child: !photo.profileHasPhoto(_photoPath)
-                    ? Icon(
-                        Icons.person,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      )
-                    : null,
+        body: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          children: [
+            Center(
+              child: GestureDetector(
+                onTap: _pickPhoto,
+                child: CircleAvatar(
+                  radius: 48,
+                  backgroundColor: colorScheme.primaryContainer,
+                  backgroundImage: photo.profileImageProvider(_photoPath),
+                  child: !photo.profileHasPhoto(_photoPath)
+                      ? Icon(
+                          Icons.person,
+                          size: 48,
+                          color: colorScheme.onPrimaryContainer,
+                        )
+                      : null,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              'Tap to change photo',
-              style: Theme.of(context).textTheme.bodySmall,
+            const SizedBox(height: 8),
+            Center(
+              child: Text(
+                'Tap to change photo',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          TextField(
-            controller: _nameController,
-            decoration: const InputDecoration(
-              labelText: 'Full name',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 24),
+            _buildField(
+              controller: _nameController,
+              label: 'Full name',
+              icon: Icons.person_outline,
+              onChanged: () => setState(() => _dirty = true),
             ),
-            onChanged: (_) => setState(() => _dirty = true),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _barNumberController,
-            decoration: const InputDecoration(
-              labelText: 'Bar Council enrollment number',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            _buildField(
+              controller: _barNumberController,
+              label: 'Bar Council enrollment number',
+              icon: Icons.badge_outlined,
+              onChanged: () => setState(() => _dirty = true),
             ),
-            onChanged: (_) => setState(() => _dirty = true),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _specialisationController,
-            decoration: const InputDecoration(
-              labelText: 'Specialisation (e.g. Criminal, Civil)',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            _buildField(
+              controller: _specialisationController,
+              label: 'Specialisation',
+              hint: 'e.g. Criminal, Civil',
+              icon: Icons.work_outline,
+              onChanged: () => setState(() => _dirty = true),
             ),
-            onChanged: (_) => setState(() => _dirty = true),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _phoneController,
-            decoration: const InputDecoration(
-              labelText: 'Phone',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            _buildField(
+              controller: _phoneController,
+              label: 'Phone',
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              onChanged: () => setState(() => _dirty = true),
             ),
-            keyboardType: TextInputType.phone,
-            onChanged: (_) => setState(() => _dirty = true),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _emailController,
-            decoration: const InputDecoration(
-              labelText: 'Email',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            _buildField(
+              controller: _emailController,
+              label: 'Email',
+              icon: Icons.email_outlined,
+              keyboardType: TextInputType.emailAddress,
+              onChanged: () => setState(() => _dirty = true),
             ),
-            keyboardType: TextInputType.emailAddress,
-            onChanged: (_) => setState(() => _dirty = true),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _cnicController,
-            decoration: const InputDecoration(
-              labelText: 'CNIC (for Court Sync)',
-              hintText: '12345-6789012-3',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.badge_outlined),
-              helperText: 'Used to fetch your hearings from LHC and DSJ Punjab automatically.',
+            const SizedBox(height: 12),
+            _buildField(
+              controller: _cnicController,
+              label: 'CNIC (for Court Sync)',
+              hint: '12345-1234567-1',
+              icon: Icons.badge_outlined,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                CnicInputFormatter(),
+                LengthLimitingTextInputFormatter(15),
+              ],
+              helperText:
+                  'Used to fetch your hearings from LHC and DSJ Punjab automatically.',
+              onChanged: () => setState(() => _dirty = true),
             ),
-            keyboardType: TextInputType.number,
-            onChanged: (_) => setState(() => _dirty = true),
-          ),
-        ],
+            const SizedBox(height: 32),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _buildField({
+    required TextEditingController controller,
+    required String label,
+    String? hint,
+    required IconData icon,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+    String? helperText,
+    required VoidCallback onChanged,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          prefixIcon: Icon(icon, size: 20),
+          helperText: helperText,
+          helperMaxLines: 2,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
+        ),
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        onChanged: (_) => onChanged(),
+      ),
+    );
   }
 }

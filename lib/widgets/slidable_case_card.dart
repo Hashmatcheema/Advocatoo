@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../utils/constants.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
-/// Case card with swipe Edit (start) and Delete (end) actions.
-/// Use in Home case list (Increment 2).
 class SlidableCaseCard extends StatelessWidget {
   const SlidableCaseCard({
     super.key,
@@ -21,6 +21,7 @@ class SlidableCaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Slidable(
       key: ValueKey(title),
       startActionPane: ActionPane(
@@ -30,8 +31,9 @@ class SlidableCaseCard extends StatelessWidget {
             onPressed: (_) => onEdit(),
             icon: Icons.edit,
             label: 'Edit',
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+            backgroundColor: colorScheme.primaryContainer,
+            foregroundColor: colorScheme.onPrimaryContainer,
+            borderRadius: BorderRadius.circular(AdvocatoRadius.small),
           ),
         ],
       ),
@@ -42,8 +44,9 @@ class SlidableCaseCard extends StatelessWidget {
             onPressed: (_) => onDelete(),
             icon: Icons.delete,
             label: 'Delete',
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Theme.of(context).colorScheme.onError,
+            backgroundColor: colorScheme.errorContainer,
+            foregroundColor: colorScheme.onErrorContainer,
+            borderRadius: BorderRadius.circular(AdvocatoRadius.small),
           ),
         ],
       ),

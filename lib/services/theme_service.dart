@@ -34,8 +34,8 @@ class ThemeService {
     final value = mode == ThemeMode.dark
         ? 'dark'
         : mode == ThemeMode.light
-            ? 'light'
-            : 'system';
+        ? 'light'
+        : 'system';
     await _prefs!.setString(AppConstants.keyThemeMode, value);
   }
 
@@ -64,12 +64,14 @@ class ThemeService {
   // Reminder time.
   Future<int> getReminderHour() async {
     await init();
-    return _prefs!.getInt(AppConstants.keyReminderHour) ?? AppConstants.reminderHour;
+    return _prefs!.getInt(AppConstants.keyReminderHour) ??
+        AppConstants.reminderHour;
   }
 
   Future<int> getReminderMinute() async {
     await init();
-    return _prefs!.getInt(AppConstants.keyReminderMinute) ?? AppConstants.reminderMinute;
+    return _prefs!.getInt(AppConstants.keyReminderMinute) ??
+        AppConstants.reminderMinute;
   }
 
   Future<void> setReminderTime(int hour, int minute) async {
@@ -83,7 +85,11 @@ class ThemeService {
     await init();
     final raw = _prefs!.getString(AppConstants.keyExcludedDays);
     if (raw == null || raw.isEmpty) return {DateTime.sunday};
-    return raw.split(',').map((s) => int.tryParse(s.trim()) ?? 0).where((d) => d >= 1 && d <= 7).toSet();
+    return raw
+        .split(',')
+        .map((s) => int.tryParse(s.trim()) ?? 0)
+        .where((d) => d >= 1 && d <= 7)
+        .toSet();
   }
 
   Future<void> setExcludedDays(Set<int> days) async {
@@ -94,7 +100,8 @@ class ThemeService {
   // Date format.
   Future<String> getDateFormat() async {
     await init();
-    return _prefs!.getString(AppConstants.keyDateFormat) ?? AppConstants.dateFormatPattern;
+    return _prefs!.getString(AppConstants.keyDateFormat) ??
+        AppConstants.dateFormatPattern;
   }
 
   Future<void> setDateFormat(String format) async {
@@ -122,5 +129,51 @@ class ThemeService {
   Future<void> setAppLockEnabled(bool enabled) async {
     await init();
     await _prefs!.setBool('app_lock_enabled', enabled);
+  }
+
+  // Dynamic colour (Material You). Default OFF so the Advocato brand is used.
+  Future<bool> getUseDynamicColor() async {
+    await init();
+    return _prefs!.getBool(AppConstants.keyUseDynamicColor) ?? false;
+  }
+
+  Future<void> setUseDynamicColor(bool enabled) async {
+    await init();
+    await _prefs!.setBool(AppConstants.keyUseDynamicColor, enabled);
+  }
+
+  // Per-hearing reminder offsets (days before the hearing). Stored alongside
+  // the other notification settings, keyed by hearing id. e.g. "0,1,7".
+  String _hearingKey(int hearingId) =>
+      '${AppConstants.keyHearingReminderPrefix}$hearingId';
+
+  Future<Set<int>> getHearingReminderOffsets(int hearingId) async {
+    await init();
+    final raw = _prefs!.getString(_hearingKey(hearingId));
+    if (raw == null || raw.isEmpty) return <int>{};
+    return raw
+        .split(',')
+        .map((s) => int.tryParse(s.trim()))
+        .whereType<int>()
+        .where((d) => d >= 0)
+        .toSet();
+  }
+
+  Future<void> setHearingReminderOffsets(
+    int hearingId,
+    Set<int> offsets,
+  ) async {
+    await init();
+    if (offsets.isEmpty) {
+      await _prefs!.remove(_hearingKey(hearingId));
+    } else {
+      final sorted = offsets.toList()..sort();
+      await _prefs!.setString(_hearingKey(hearingId), sorted.join(','));
+    }
+  }
+
+  Future<void> removeHearingReminderOffsets(int hearingId) async {
+    await init();
+    await _prefs!.remove(_hearingKey(hearingId));
   }
 }

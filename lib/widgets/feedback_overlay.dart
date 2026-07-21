@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
-/// App-wide operation feedback helpers.
-/// Provides styled SnackBars for success, error, info, and undo actions.
-
-/// Show a success feedback SnackBar with a green accent and checkmark icon.
 void showSuccessFeedback(BuildContext context, String message) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
@@ -12,13 +9,25 @@ void showSuccessFeedback(BuildContext context, String message) {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 22),
+            Icon(
+              Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 20,
+            ).animate().scale(
+              duration: 300.ms,
+              curve: Curves.easeOutBack,
+              begin: const Offset(0, 0),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                message,
+              ).animate().fadeIn(duration: 400.ms, delay: 50.ms),
+            ),
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF2E7D32),
+        backgroundColor: const Color(0xFF3D7A4A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         duration: const Duration(seconds: 2),
@@ -26,7 +35,6 @@ void showSuccessFeedback(BuildContext context, String message) {
     );
 }
 
-/// Show an error feedback SnackBar with a red accent and error icon.
 void showErrorFeedback(BuildContext context, String message) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
@@ -35,13 +43,25 @@ void showErrorFeedback(BuildContext context, String message) {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.error_rounded, color: Colors.white, size: 22),
+            Icon(
+              Icons.error_rounded,
+              color: Colors.white,
+              size: 20,
+            ).animate().scale(
+              duration: 300.ms,
+              curve: Curves.easeOutBack,
+              begin: const Offset(0, 0),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                message,
+              ).animate().fadeIn(duration: 400.ms, delay: 50.ms),
+            ),
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFFC62828),
+        backgroundColor: const Color(0xFFA04040),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         duration: const Duration(seconds: 3),
@@ -49,7 +69,6 @@ void showErrorFeedback(BuildContext context, String message) {
     );
 }
 
-/// Show an info feedback SnackBar with a blue accent and info icon.
 void showInfoFeedback(BuildContext context, String message) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
@@ -58,13 +77,25 @@ void showInfoFeedback(BuildContext context, String message) {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.info_rounded, color: Colors.white, size: 22),
+            Icon(
+              Icons.info_rounded,
+              color: Colors.white,
+              size: 20,
+            ).animate().scale(
+              duration: 300.ms,
+              curve: Curves.easeOutBack,
+              begin: const Offset(0, 0),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                message,
+              ).animate().fadeIn(duration: 400.ms, delay: 50.ms),
+            ),
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1565C0),
+        backgroundColor: const Color(0xFF2C3E50),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         duration: const Duration(seconds: 2),
@@ -72,7 +103,6 @@ void showInfoFeedback(BuildContext context, String message) {
     );
 }
 
-/// Show an undo SnackBar with an action button. Returns true if undo was tapped.
 Future<bool> showUndoFeedback(BuildContext context, String message) async {
   if (!context.mounted) return false;
   bool undone = false;
@@ -82,24 +112,35 @@ Future<bool> showUndoFeedback(BuildContext context, String message) async {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.delete_outline, color: Colors.white, size: 22),
+            Icon(
+              Icons.delete_outline,
+              color: Colors.white,
+              size: 20,
+            ).animate().scale(
+              duration: 300.ms,
+              curve: Curves.easeOutBack,
+              begin: const Offset(0, 0),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                message,
+              ).animate().fadeIn(duration: 400.ms, delay: 50.ms),
+            ),
           ],
         ),
         action: SnackBarAction(
           label: 'UNDO',
-          textColor: Colors.yellowAccent,
+          textColor: const Color(0xFFD4C4A8),
           onPressed: () => undone = true,
         ),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF424242),
+        backgroundColor: const Color(0xFF2C3E50),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         duration: const Duration(seconds: 4),
       ),
     );
-  // Wait for the snackbar to complete before returning undo status.
   await Future.delayed(const Duration(seconds: 4, milliseconds: 200));
   return undone;
 }

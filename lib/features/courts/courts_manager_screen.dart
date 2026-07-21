@@ -3,20 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../database/app_database.dart';
+import '../../utils/constants.dart';
 import '../../widgets/feedback_overlay.dart';
 
-/// Courts Manager: list, add, edit, delete courts. Warns when deleting a court linked to cases.
 class CourtsManagerScreen extends StatelessWidget {
   const CourtsManagerScreen({super.key});
 
-  static const List<String> _hierarchies = ['District Court', 'High Court', 'Supreme Court'];
+  static const List<String> _hierarchies = [
+    'District Court',
+    'High Court',
+    'Supreme Court',
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Courts Manager'),
-      ),
+      appBar: AppBar(title: const Text('Courts Manager')),
       body: StreamBuilder<List<Court>>(
         stream: AppDatabase.instance.watchCourts(),
         builder: (context, snapshot) {
@@ -29,11 +32,35 @@ class CourtsManagerScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.account_balance_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer.withValues(
+                        alpha: 0.3,
+                      ),
+                      borderRadius: BorderRadius.circular(AdvocatoRadius.large),
+                    ),
+                    child: Icon(
+                      Icons.account_balance_outlined,
+                      size: 40,
+                      color: colorScheme.secondary.withValues(alpha: 0.6),
+                    ),
+                  ),
                   const SizedBox(height: 16),
-                  Text('No courts yet', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'No courts yet',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text('Tap + to add your first court.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  Text(
+                    'Tap + to add your first court.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ).animate().fadeIn(duration: 300.ms),
             );
@@ -45,28 +72,41 @@ class CourtsManagerScreen extends StatelessWidget {
             itemBuilder: (context, index) {
               final court = courts[index];
               return Card(
-                child: ListTile(
-                  title: Text(court.name),
-                  subtitle: Text(
-                    '${court.hierarchy}${court.city != null && court.city!.isNotEmpty ? ' • ${court.city}' : ''}',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        tooltip: 'Edit court',
-                        onPressed: () => _showAddEditCourtDialog(context, court: court),
+                    child: ListTile(
+                      title: Text(court.name),
+                      subtitle: Text(
+                        '${court.hierarchy}${court.city != null && court.city!.isNotEmpty ? ' • ${court.city}' : ''}',
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: 'Delete court',
-                        onPressed: () => _confirmDeleteCourt(context, court),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined),
+                            tooltip: 'Edit court',
+                            onPressed: () =>
+                                _showAddEditCourtDialog(context, court: court),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              Icons.delete_outline,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            tooltip: 'Delete court',
+                            onPressed: () =>
+                                _confirmDeleteCourt(context, court),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ).animate().fadeIn(duration: 200.ms, delay: (index * 40).ms).slideX(begin: 0.05, end: 0, duration: 200.ms);
+                    ),
+                  )
+                  .animate()
+                  .fadeIn(duration: 250.ms, delay: (index * 40).ms)
+                  .slideX(
+                    begin: 0.04,
+                    end: 0,
+                    duration: 250.ms,
+                    curve: Curves.easeOutCubic,
+                  );
             },
           );
         },
@@ -78,7 +118,10 @@ class CourtsManagerScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _showAddEditCourtDialog(BuildContext context, {Court? court}) async {
+  Future<void> _showAddEditCourtDialog(
+    BuildContext context, {
+    Court? court,
+  }) async {
     final result = await showModalBottomSheet<Court>(
       context: context,
       isScrollControlled: true,
@@ -92,7 +135,10 @@ class CourtsManagerScreen extends StatelessWidget {
       ),
     );
     if (result != null && context.mounted) {
-      showSuccessFeedback(context, court == null ? 'Court added' : 'Court updated');
+      showSuccessFeedback(
+        context,
+        court == null ? 'Court added' : 'Court updated',
+      );
     }
   }
 
@@ -132,10 +178,7 @@ class CourtsManagerScreen extends StatelessWidget {
 }
 
 class _AddEditCourtDialog extends StatefulWidget {
-  const _AddEditCourtDialog({
-    required this.hierarchies,
-    this.existingCourt,
-  });
+  const _AddEditCourtDialog({required this.hierarchies, this.existingCourt});
 
   final List<String> hierarchies;
   final Court? existingCourt;
@@ -189,11 +232,17 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
       await db.updateCourt(updated);
       if (mounted) Navigator.of(context).pop(updated);
     } else {
-      final id = await db.insertCourt(CourtsCompanion.insert(
-        name: name,
-        hierarchy: _hierarchy!,
-        city: Value(_cityController.text.trim().isEmpty ? null : _cityController.text.trim()),
-      ));
+      final id = await db.insertCourt(
+        CourtsCompanion.insert(
+          name: name,
+          hierarchy: _hierarchy!,
+          city: Value(
+            _cityController.text.trim().isEmpty
+                ? null
+                : _cityController.text.trim(),
+          ),
+        ),
+      );
       final court = await db.getCourtById(id);
       if (court != null && mounted) Navigator.of(context).pop(court);
     }
@@ -201,11 +250,14 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final isEdit = widget.existingCourt != null;
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AdvocatoRadius.large),
+        ),
       ),
       padding: const EdgeInsets.all(24),
       child: SingleChildScrollView(
@@ -213,13 +265,20 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(isEdit ? 'Edit Court' : 'Add New Court', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+            Text(
+              isEdit ? 'Edit Court' : 'Add New Court',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _hierarchy,
               decoration: InputDecoration(
                 labelText: 'Hierarchy',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AdvocatoRadius.small),
+                ),
               ),
               items: widget.hierarchies
                   .map((t) => DropdownMenuItem(value: t, child: Text(t)))
@@ -231,7 +290,9 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
               controller: _nameController,
               decoration: InputDecoration(
                 labelText: 'Court Name',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AdvocatoRadius.small),
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -239,7 +300,9 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
               controller: _cityController,
               decoration: InputDecoration(
                 labelText: 'City',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AdvocatoRadius.small),
+                ),
               ),
             ),
             const SizedBox(height: 24),
@@ -251,10 +314,7 @@ class _AddEditCourtDialogState extends State<_AddEditCourtDialog> {
                   child: const Text('Cancel'),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _save,
-                  child: const Text('Save'),
-                ),
+                FilledButton(onPressed: _save, child: const Text('Save')),
               ],
             ),
           ],

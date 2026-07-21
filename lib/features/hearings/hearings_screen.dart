@@ -7,7 +7,6 @@ import 'hearings_calendar.dart';
 import 'hearing_detail_screen.dart';
 import 'upcoming_hearings_list.dart';
 
-/// Hearings tab: calendar with badges, tap date for list, upcoming list from DB.
 class HearingsScreen extends StatefulWidget {
   const HearingsScreen({super.key, this.largeText = false});
 
@@ -67,8 +66,10 @@ class _HearingsScreenState extends State<HearingsScreen> {
     if (list.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(
-                'No hearings on ${DateFormat(AppConstants.dateFormatPattern).format(day)}')),
+          content: Text(
+            'No hearings on ${DateFormat(AppConstants.dateFormatPattern).format(day)}',
+          ),
+        ),
       );
       return;
     }
@@ -89,15 +90,17 @@ class _HearingsScreenState extends State<HearingsScreen> {
         caseTitles: titles,
         onTap: (h) {
           Navigator.of(ctx).pop();
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => HearingDetailScreen(
-                hearingId: h.id,
-                caseId: h.caseId,
-                onDeleted: _load,
-              ),
-            ),
-          ).then((_) => _load());
+          Navigator.of(context)
+              .push(
+                MaterialPageRoute<void>(
+                  builder: (_) => HearingDetailScreen(
+                    hearingId: h.id,
+                    caseId: h.caseId,
+                    onDeleted: _load,
+                  ),
+                ),
+              )
+              .then((_) => _load());
         },
       ),
     );
@@ -105,10 +108,9 @@ class _HearingsScreenState extends State<HearingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Hearings'),
-      ),
+      appBar: AppBar(title: const Text('Hearings')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -128,9 +130,8 @@ class _HearingsScreenState extends State<HearingsScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
                         'Upcoming',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                     if (_upcoming.isEmpty)
@@ -139,38 +140,55 @@ class _HearingsScreenState extends State<HearingsScreen> {
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(
-                                Icons.event_available,
-                                size: 48,
-                                color: Theme.of(context).colorScheme.outline,
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: colorScheme.secondaryContainer
+                                      .withValues(alpha: 0.3),
+                                  borderRadius: BorderRadius.circular(
+                                    AdvocatoRadius.medium,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.event_available,
+                                  size: 32,
+                                  color: colorScheme.secondary.withValues(
+                                    alpha: 0.6,
+                                  ),
+                                ),
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                'No upcoming hearings. Add hearings from a case.',
-                                style: Theme.of(context).textTheme.bodyMedium,
-                                textAlign: TextAlign.center,
+                                'No upcoming hearings',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
                               ),
                             ],
                           ),
                         ),
                       )
                     else
-                    UpcomingHearingsList(
-                      isLoading: false,
-                      hearings: _upcoming,
-                      caseTitles: _caseTitles,
-                      onHearingTap: (h) {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => HearingDetailScreen(
-                              hearingId: h.id,
-                              caseId: h.caseId,
-                              onDeleted: _load,
-                            ),
-                          ),
-                        ).then((_) => _load());
-                      },
-                    ),
+                      UpcomingHearingsList(
+                        isLoading: false,
+                        hearings: _upcoming,
+                        caseTitles: _caseTitles,
+                        onHearingTap: (h) {
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => HearingDetailScreen(
+                                    hearingId: h.id,
+                                    caseId: h.caseId,
+                                    onDeleted: _load,
+                                  ),
+                                ),
+                              )
+                              .then((_) => _load());
+                        },
+                      ),
                   ],
                 ),
               ),
@@ -194,6 +212,7 @@ class _HearingsOnDateSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final dateStr = DateFormat(AppConstants.dateFormatPattern).format(date);
     return DraggableScrollableSheet(
       initialChildSize: 0.5,
@@ -204,11 +223,25 @@ class _HearingsOnDateSheet extends StatelessWidget {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Hearings on $dateStr',
-                style: Theme.of(context).textTheme.titleLarge,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Hearings on $dateStr',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
               ),
+            ),
+            Divider(
+              height: 1,
+              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
             Expanded(
               child: ListView.builder(
@@ -222,14 +255,20 @@ class _HearingsOnDateSheet extends StatelessWidget {
                     if (parts.length >= 2) {
                       final hour = int.tryParse(parts[0]) ?? 0;
                       final minute = int.tryParse(parts[1]) ?? 0;
-                      timeStr =
-                          TimeOfDay(hour: hour, minute: minute).format(context);
+                      timeStr = TimeOfDay(
+                        hour: hour,
+                        minute: minute,
+                      ).format(context);
                     }
                   }
                   final title = caseTitles[h.caseId] ?? 'Case';
                   return ListTile(
                     title: Text(title),
                     subtitle: Text('${h.purpose ?? 'Hearing'} • $timeStr'),
+                    trailing: Icon(
+                      Icons.chevron_right,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                     onTap: () => onTap(h),
                   );
                 },

@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../database/app_database.dart';
+import '../../services/hearing_reminder_service.dart';
 import '../../utils/constants.dart';
 import '../documents/document_folder_screen.dart';
 import '../hearings/add_edit_hearing_screen.dart';
 import '../hearings/hearing_detail_screen.dart';
 import 'add_edit_case_screen.dart';
 
-/// Case Detail with Overview tab. Edit opens AddEditCaseScreen; Delete with confirmation.
 class CaseDetailScreen extends StatefulWidget {
   const CaseDetailScreen({super.key, required this.caseId});
 
@@ -18,7 +18,8 @@ class CaseDetailScreen extends StatefulWidget {
   State<CaseDetailScreen> createState() => _CaseDetailScreenState();
 }
 
-class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerProviderStateMixin {
+class _CaseDetailScreenState extends State<CaseDetailScreen>
+    with SingleTickerProviderStateMixin {
   Case? _case;
   Court? _court;
   bool _loading = true;
@@ -66,10 +67,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
   Future<void> _edit() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AddEditCaseScreen(
-          caseId: widget.caseId,
-          onSaved: _load,
-        ),
+        builder: (_) =>
+            AddEditCaseScreen(caseId: widget.caseId, onSaved: _load),
       ),
     );
     if (mounted) _load();
@@ -99,6 +98,11 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
       ),
     );
     if (confirm != true || _case == null) return;
+    // Cancel reminders for the case's hearings before the cascade delete.
+    final hearings = await AppDatabase.instance.getHearingsForCase(_case!.id);
+    for (final h in hearings) {
+      await HearingReminderService.instance.cancelForHearing(h.id);
+    }
     await AppDatabase.instance.deleteCase(_case!);
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -107,7 +111,10 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
     if (_selectedHearingIds.isEmpty) return;
     for (final id in _selectedHearingIds) {
       final h = await AppDatabase.instance.getHearingById(id);
-      if (h != null) await AppDatabase.instance.deleteHearing(h);
+      if (h != null) {
+        await AppDatabase.instance.deleteHearing(h);
+        await HearingReminderService.instance.cancelForHearing(id);
+      }
     }
     setState(() => _selectedHearingIds.clear());
   }
@@ -131,11 +138,14 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
         title: Text('${_selectedHearingIds.length} Selected'),
         actions: [
           IconButton(icon: const Icon(Icons.star_outline), onPressed: () {}),
-          IconButton(icon: const Icon(Icons.delete), onPressed: _deleteSelectedHearings),
+          IconButton(
+            icon: const Icon(Icons.delete),
+            onPressed: _deleteSelectedHearings,
+          ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
-          child: _buildTabBar(_case!),
+          child: _buildTabBar(),
         ),
       );
     }
@@ -149,20 +159,23 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
         title: Text('${_selectedFolderIds.length} Selected'),
         actions: [
           IconButton(icon: const Icon(Icons.star_outline), onPressed: () {}),
-          IconButton(icon: const Icon(Icons.delete), onPressed: _deleteSelectedFolders),
+          IconButton(
+            icon: const Icon(Icons.delete),
+            onPressed: _deleteSelectedFolders,
+          ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
-          child: _buildTabBar(_case!),
+          child: _buildTabBar(),
         ),
       );
     }
 
     return AppBar(
-      title: Text(c.title),
+      title: Hero(tag: 'case_title_${c.id}', child: Text(c.title)),
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(64),
-        child: _buildTabBar(c),
+        child: _buildTabBar(),
       ),
       actions: _tabController.index == 0
           ? [
@@ -181,12 +194,13 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildTabBar(Case c) {
+  Widget _buildTabBar() {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
-        borderRadius: BorderRadius.circular(24),
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(AdvocatoRadius.large),
       ),
       padding: const EdgeInsets.all(4),
       height: 48,
@@ -195,26 +209,33 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withAlpha(50)),
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+          ),
         ),
-        labelColor: Theme.of(context).colorScheme.onSurface,
         labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-        unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+        unselectedLabelStyle: const TextStyle(
+          fontWeight: FontWeight.normal,
+          fontSize: 13,
+        ),
         tabs: [
           const Tab(text: 'Overview'),
           Tab(
             child: StreamBuilder<List<DocumentFolder>>(
-              stream: AppDatabase.instance.watchDocumentFoldersForCase(widget.caseId),
-              builder: (ctx, snap) => Text('Documents (${snap.data?.length ?? 0})'),
+              stream: AppDatabase.instance.watchDocumentFoldersForCase(
+                widget.caseId,
+              ),
+              builder: (ctx, snap) =>
+                  Text('Documents (${snap.data?.length ?? 0})'),
             ),
           ),
           Tab(
             child: StreamBuilder<List<Hearing>>(
               stream: AppDatabase.instance.watchHearingsForCase(widget.caseId),
-              builder: (ctx, snap) => Text('Hearings (${snap.data?.length ?? 0})'),
+              builder: (ctx, snap) =>
+                  Text('Hearings (${snap.data?.length ?? 0})'),
             ),
           ),
         ],
@@ -238,7 +259,9 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
     }
     final c = _case!;
     final dateFiledStr = c.dateFiled != null && c.dateFiled!.isNotEmpty
-        ? DateFormat(AppConstants.dateFormatPattern).format(DateTime.parse(c.dateFiled!))
+        ? DateFormat(
+            AppConstants.dateFormatPattern,
+          ).format(DateTime.parse(c.dateFiled!))
         : '—';
 
     return Scaffold(
@@ -289,7 +312,6 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
           return Center(child: Text('Error: ${snapshot.error}'));
         }
         final list = snapshot.data ?? [];
-        // Sort descending: newest dates at the top
         list.sort((a, b) => b.hearingDate.compareTo(a.hearingDate));
 
         return Column(
@@ -299,13 +321,13 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Case Hearings', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  Text(
+                    'Case Hearings',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
+                  ),
+                  FilledButton.icon(
                     onPressed: () async {
                       await Navigator.of(context).push(
                         MaterialPageRoute<bool>(
@@ -324,21 +346,26 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
               ),
             ),
             if (list.isNotEmpty && _selectedHearingIds.isNotEmpty)
-               TextButton(
-                 onPressed: () {
-                   setState(() {
-                     _selectedHearingIds.addAll(list.map((e) => e.id));
-                   });
-                 },
-                 child: const Text('Select All'),
-               ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _selectedHearingIds.addAll(list.map((e) => e.id));
+                  });
+                },
+                child: const Text('Select All'),
+              ),
             Expanded(
               child: list.isEmpty
                   ? const Center(
-                      child: Text('No hearings yet. Tap Add Hearing to add one.'),
+                      child: Text(
+                        'No hearings yet. Tap Add Hearing to add one.',
+                      ),
                     )
                   : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                       children: list.map((h) => _hearingTile(h)).toList(),
                     ),
             ),
@@ -363,52 +390,70 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                   Text('Case Documents', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                   FilledButton.icon(
-                     style: FilledButton.styleFrom(
-                       backgroundColor: const Color(0xFF0F172A),
-                       foregroundColor: Colors.white,
-                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                     ),
-                     onPressed: _showNewFolderDialog,
-                     icon: const Icon(Icons.add, size: 18),
-                     label: const Text('Add Document'),
-                   ),
+                  Text(
+                    'Case Documents',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: _showNewFolderDialog,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add Document'),
+                  ),
                 ],
               ),
             ),
             if (folders.isNotEmpty && _selectedFolderIds.isNotEmpty)
-               TextButton(
-                 onPressed: () {
-                   setState(() {
-                     _selectedFolderIds.addAll(folders.map((e) => e.id));
-                   });
-                 },
-                 child: const Text('Select All'),
-               ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _selectedFolderIds.addAll(folders.map((e) => e.id));
+                  });
+                },
+                child: const Text('Select All'),
+              ),
             Expanded(
               child: folders.isEmpty
                   ? const Center(
-                      child: Text('No document folders yet. Tap New folder to add one.'),
+                      child: Text(
+                        'No document folders yet. Tap New folder to add one.',
+                      ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                       itemCount: folders.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 8),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final folder = folders[index];
-                        final isSelected = _selectedFolderIds.contains(folder.id);
+                        final isSelected = _selectedFolderIds.contains(
+                          folder.id,
+                        );
                         return FutureBuilder<int>(
-                          future: AppDatabase.instance.countImagesInFolder(folder.id),
+                          future: AppDatabase.instance.countImagesInFolder(
+                            folder.id,
+                          ),
                           builder: (context, countSnap) {
                             final count = countSnap.data ?? 0;
                             return Card(
-                              color: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
+                              color: isSelected
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.primaryContainer
+                                  : null,
                               child: ListTile(
                                 leading: const Icon(Icons.folder_outlined),
                                 title: Text(folder.name),
-                                subtitle: Text(count == 1 ? '1 image' : '$count images'),
-                                trailing: isSelected ? const Icon(Icons.check_circle) : const Icon(Icons.chevron_right),
+                                subtitle: Text(
+                                  count == 1 ? '1 image' : '$count images',
+                                ),
+                                trailing: isSelected
+                                    ? const Icon(Icons.check_circle)
+                                    : const Icon(Icons.chevron_right),
                                 onLongPress: () {
                                   setState(() {
                                     if (isSelected) {
@@ -429,17 +474,19 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
                                     });
                                     return;
                                   }
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => DocumentFolderScreen(
-                                        folderId: folder.id,
-                                        folderName: folder.name,
-                                        caseId: widget.caseId,
-                                      ),
-                                    ),
-                                  ).then((_) {
-                                    if (mounted) setState(() {});
-                                  });
+                                  Navigator.of(context)
+                                      .push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => DocumentFolderScreen(
+                                            folderId: folder.id,
+                                            folderName: folder.name,
+                                            caseId: widget.caseId,
+                                          ),
+                                        ),
+                                      )
+                                      .then((_) {
+                                        if (mounted) setState(() {});
+                                      });
                                 },
                               ),
                             );
@@ -494,7 +541,9 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
 
   Widget _hearingTile(Hearing h) {
     final dateStr = h.hearingDate.length >= 10
-        ? DateFormat(AppConstants.dateFormatPattern).format(DateTime.parse(h.hearingDate))
+        ? DateFormat(
+            AppConstants.dateFormatPattern,
+          ).format(DateTime.parse(h.hearingDate))
         : h.hearingDate;
     String timeStr = '—';
     if (h.hearingTime != null && h.hearingTime!.length >= 5) {
@@ -505,16 +554,18 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
         timeStr = TimeOfDay(hour: hour, minute: minute).format(context);
       }
     }
-    
+
     final isSelected = _selectedHearingIds.contains(h.id);
-    
+
     return Card(
       color: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         title: Text(h.purpose ?? 'Hearing'),
         subtitle: Text('$dateStr • $timeStr'),
-        trailing: isSelected ? const Icon(Icons.check_circle) : const Icon(Icons.chevron_right),
+        trailing: isSelected
+            ? const Icon(Icons.check_circle)
+            : const Icon(Icons.chevron_right),
         onLongPress: () {
           setState(() {
             if (isSelected) {
@@ -560,16 +611,20 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
               title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withAlpha(80)),
+              borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+              border: Border.all(
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+              ),
               color: Theme.of(context).colorScheme.surfaceContainerLowest,
             ),
             child: Column(
@@ -593,8 +648,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> with SingleTickerPr
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(child: Text(value)),

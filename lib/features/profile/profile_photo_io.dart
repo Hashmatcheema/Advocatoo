@@ -18,7 +18,9 @@ Future<String?> profileSavePickedFile(String sourcePath) async {
   final profileDir = Directory(p.join(dir.path, 'advocatoo', 'profile'));
   if (!await profileDir.exists()) await profileDir.create(recursive: true);
   final destPath = p.join(
-      profileDir.path, 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    profileDir.path,
+    'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg',
+  );
   await File(sourcePath).copy(destPath);
   return destPath;
 }

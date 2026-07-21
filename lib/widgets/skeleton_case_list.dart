@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// Case list wrapped in Skeletonizer; shows 6 placeholder cards when loading.
-/// Use in Home when DB is initializing (Increment 2).
+import '../../utils/constants.dart';
+
 class SkeletonCaseList extends StatelessWidget {
   const SkeletonCaseList({
     super.key,
@@ -17,23 +17,59 @@ class SkeletonCaseList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = isLoading
-        ? List.generate(6, (_) => 'Case Title')
-        : cases;
+    final colorScheme = Theme.of(context).colorScheme;
+    final data = isLoading ? List.generate(6, (_) => 'Case Title') : cases;
 
     return Skeletonizer(
       enabled: isLoading,
+      enableSwitchAnimation: true,
+      justifyMultiLineText: true,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: data.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           return Card(
-            child: ListTile(
-              title: Text(data[index]),
-              subtitle: const Text('Next hearing: DD/MM/YYYY'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: isLoading ? null : () => onTapCase?.call(index),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data[index],
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Next hearing: DD/MM/YYYY',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           );
         },

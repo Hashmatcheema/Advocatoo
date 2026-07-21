@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../database/app_database.dart';
+import '../../services/hearing_reminder_service.dart';
 import '../../utils/constants.dart';
 import '../case/case_detail_screen.dart';
 import 'add_edit_hearing_screen.dart';
@@ -85,6 +86,7 @@ class _HearingDetailScreenState extends State<HearingDetailScreen> {
     );
     if (confirm != true || _hearing == null) return;
     await AppDatabase.instance.deleteHearing(_hearing!);
+    await HearingReminderService.instance.cancelForHearing(widget.hearingId);
     if (mounted) {
       widget.onDeleted?.call();
       Navigator.of(context).pop();
@@ -107,9 +109,9 @@ class _HearingDetailScreenState extends State<HearingDetailScreen> {
     }
     final h = _hearing!;
     final dateStr = h.hearingDate.length >= 10
-        ? DateFormat(AppConstants.dateFormatPattern).format(
-            DateTime.parse(h.hearingDate),
-          )
+        ? DateFormat(
+            AppConstants.dateFormatPattern,
+          ).format(DateTime.parse(h.hearingDate))
         : h.hearingDate;
     String timeStr = '—';
     if (h.hearingTime != null && h.hearingTime!.length >= 5) {
@@ -150,7 +152,8 @@ class _HearingDetailScreenState extends State<HearingDetailScreen> {
           _row('Date', dateStr),
           _row('Time', timeStr),
           _row('Purpose', h.purpose ?? '—'),
-          if (h.outcome != null && h.outcome!.isNotEmpty) _row('Outcome', h.outcome!),
+          if (h.outcome != null && h.outcome!.isNotEmpty)
+            _row('Outcome', h.outcome!),
           if (h.notes != null && h.notes!.isNotEmpty) _row('Notes', h.notes!),
           const SizedBox(height: 16),
           OutlinedButton.icon(
@@ -180,8 +183,8 @@ class _HearingDetailScreenState extends State<HearingDetailScreen> {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(child: Text(value)),

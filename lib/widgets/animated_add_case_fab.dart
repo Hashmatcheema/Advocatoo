@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-/// FAB for "Add Case" with entrance animation and tap scale feedback (flutter_animate).
+import '../utils/constants.dart';
+
 class AnimatedAddCaseFab extends StatefulWidget {
-  const AnimatedAddCaseFab({
-    super.key,
-    required this.onPressed,
-  });
+  const AnimatedAddCaseFab({super.key, required this.onPressed});
 
   final VoidCallback onPressed;
 
@@ -20,22 +19,27 @@ class _AnimatedAddCaseFabState extends State<AnimatedAddCaseFab> {
   @override
   Widget build(BuildContext context) {
     return AnimatedScale(
-      scale: _pressed ? 0.92 : 1.0,
-      duration: const Duration(milliseconds: 100),
-      curve: Curves.easeInOut,
-      child: FloatingActionButton(
-        onPressed: () {
-          setState(() => _pressed = true);
-          widget.onPressed();
-          Future.delayed(const Duration(milliseconds: 100), () {
-            if (mounted) setState(() => _pressed = false);
-          });
-        },
-        child: const Icon(Icons.add),
-      ),
-    )
+          scale: _pressed ? 0.92 : 1.0,
+          duration: AdvocatoAnimations.fast,
+          curve: AdvocatoAnimations.pressCurve,
+          child: FloatingActionButton(
+            onPressed: () {
+              HapticFeedback.mediumImpact();
+              setState(() => _pressed = true);
+              widget.onPressed();
+              Future.delayed(const Duration(milliseconds: 100), () {
+                if (mounted) setState(() => _pressed = false);
+              });
+            },
+            child: const Icon(Icons.add),
+          ),
+        )
         .animate()
-        .fadeIn(duration: 250.ms)
-        .scale(begin: const Offset(0.9, 0.9), duration: 250.ms);
+        .fadeIn(duration: 400.ms, curve: Curves.easeOut)
+        .scale(
+          begin: const Offset(0.85, 0.85),
+          duration: 400.ms,
+          curve: Curves.easeOutBack,
+        );
   }
 }

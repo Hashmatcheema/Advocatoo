@@ -16,6 +16,7 @@ class DashboardData {
   final int totalCases;
   final int activeCases;
   final int pendingHearings;
+
   /// Counts for 7 days starting today (index 0 = today).
   final List<int> hearingsThisWeekCounts;
   final Map<String, int> casesByType;
@@ -54,8 +55,9 @@ class DashboardData {
     }
 
     final monthPrefix = '${now.year}-${now.month.toString().padLeft(2, '0')}';
-    final casesAddedThisMonth =
-        cases.where((c) => c.createdAt.startsWith(monthPrefix)).length;
+    final casesAddedThisMonth = cases
+        .where((c) => c.createdAt.startsWith(monthPrefix))
+        .length;
 
     return DashboardData(
       totalCases: totalCases,

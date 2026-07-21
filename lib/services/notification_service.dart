@@ -15,7 +15,8 @@ class NotificationService {
   static final NotificationService _instance = NotificationService._();
   static NotificationService get instance => _instance;
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
 
   static const int _reminderId = 1;
   static const String _channelId = 'advocato_reminders';
@@ -48,7 +49,10 @@ class NotificationService {
   /// Request notification permission (Android 13+). Call on first launch or when enabling in settings.
   Future<bool> requestPermission() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (android == null) return false;
     final granted = await android.requestNotificationsPermission();
     return granted ?? false;
@@ -60,6 +64,64 @@ class NotificationService {
     await _plugin.cancelAllPendingNotifications();
   }
 
+  /// Cancel a single scheduled notification by id.
+  Future<void> cancel(int id) async {
+    if (kIsWeb || !_initialized) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (_) {}
+  }
+
+  /// Schedule a one-off notification at an absolute local [when].
+  ///
+  /// No-ops on web, when uninitialised, or when [when] is in the past. Used by
+  /// [HearingReminderService] for per-hearing reminders; safe to call freely.
+  Future<void> scheduleAt({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime when,
+  }) async {
+    if (kIsWeb || !_initialized) return;
+
+    final scheduledDate = tz.TZDateTime(
+      tz.local,
+      when.year,
+      when.month,
+      when.day,
+      when.hour,
+      when.minute,
+    );
+    if (!scheduledDate.isAfter(tz.TZDateTime.now(tz.local))) return;
+
+    const androidDetails = AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: 'Hearing reminders',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+    const iosDetails = DarwinNotificationDetails();
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      );
+    } catch (_) {
+      // Exact alarms may be unavailable; fail quietly so saving a hearing
+      // never breaks because of a scheduling permission.
+    }
+  }
+
   /// Build summary of hearings from [fromIso] to [toIso] (inclusive).
   Future<String> _buildNext7DaysSummary(String fromIso, String toIso) async {
     final db = AppDatabase.instance;
@@ -69,8 +131,12 @@ class NotificationService {
     for (final h in hearings) {
       final caseRow = await db.getCaseById(h.caseId);
       final title = caseRow?.title ?? 'Case #${h.caseId}';
-      final timeStr = h.hearingTime != null && h.hearingTime!.isNotEmpty ? ' ${h.hearingTime}' : '';
-      buffer.writeln('• $title: ${h.hearingDate}$timeStr${h.purpose != null && h.purpose!.isNotEmpty ? ' — ${h.purpose}' : ''}');
+      final timeStr = h.hearingTime != null && h.hearingTime!.isNotEmpty
+          ? ' ${h.hearingTime}'
+          : '';
+      buffer.writeln(
+        '• $title: ${h.hearingDate}$timeStr${h.purpose != null && h.purpose!.isNotEmpty ? ' — ${h.purpose}' : ''}',
+      );
     }
     return buffer.toString().trim();
   }
@@ -101,7 +167,8 @@ class NotificationService {
 
     for (var i = 0; i < weekdays.length; i++) {
       final day = weekdays[i];
-      final fromIso = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+      final fromIso =
+          '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
       final endDay = day.add(const Duration(days: 6));
       final toIso =
           '${endDay.year}-${endDay.month.toString().padLeft(2, '0')}-${endDay.day.toString().padLeft(2, '0')}';
@@ -126,21 +193,30 @@ class NotificationService {
         priority: Priority.defaultPriority,
       );
       const iosDetails = DarwinNotificationDetails();
-      const details = NotificationDetails(android: androidDetails, iOS: iosDetails);
+      const details = NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      );
 
       await _plugin.zonedSchedule(
         id: _reminderId + i,
         title: 'Advocato Reminder',
-        body: summary.length > 200 ? '${summary.substring(0, 197)}...' : summary,
+        body: summary.length > 200
+            ? '${summary.substring(0, 197)}...'
+            : summary,
         scheduledDate: scheduledDate,
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
 
-      await db.insertNotificationHistory(NotificationHistoryCompanion.insert(
-        triggeredAt: scheduledDate.toUtc().toIso8601String(),
-        summary: summary.length > 500 ? '${summary.substring(0, 497)}...' : summary,
-      ));
+      await db.insertNotificationHistory(
+        NotificationHistoryCompanion.insert(
+          triggeredAt: scheduledDate.toUtc().toIso8601String(),
+          summary: summary.length > 500
+              ? '${summary.substring(0, 497)}...'
+              : summary,
+        ),
+      );
     }
   }
 }

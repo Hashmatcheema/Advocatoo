@@ -1,21 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:intl/intl.dart';
 
+import '../../app/theme/advocato_tokens.dart';
 import '../../database/app_database.dart';
+import '../../services/hearing_reminder_service.dart';
 import '../../utils/constants.dart';
+import '../../widgets/case_list_card.dart';
 import '../../widgets/feedback_overlay.dart';
 import '../../widgets/skeleton_case_list.dart';
-import '../../widgets/slidable_case_card.dart';
 import '../case/add_edit_case_screen.dart';
 import '../case/case_detail_screen.dart';
-import 'package:flutter/services.dart';
 
 enum _FilterMenuKind { type, status, court }
 
-/// Home tab: case list with search, filter, FAB. Uses DB stream for reactive list.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -40,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _filterCourtLevel;
   String? _filterStatus;
   Timer? _debounce;
-  
+
   final _typeSearchController = TextEditingController();
   final _typeSearchFocus = FocusNode();
   String _typeSearchQuery = '';
@@ -63,12 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _toggleMenu(_FilterMenuKind kind) {
-    // Optional polish: hide keyboard and remove SearchBar focus before opening menus.
     FocusManager.instance.primaryFocus?.unfocus();
 
     final target = _ctrlFor(kind);
 
-    // Close any other open menu first.
     if (_openMenu != null && _openMenu != kind) {
       _ctrlFor(_openMenu!).close();
     }
@@ -193,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onSearchChanged(String _) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
+    _debounce = Timer(const Duration(milliseconds: 200), () {
       if (mounted) setState(() {});
     });
   }
@@ -202,11 +200,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        systemOverlayStyle: Theme.of(context).brightness == Brightness.light
-            ? const SystemUiOverlayStyle(statusBarColor: Colors.black, statusBarIconBrightness: Brightness.light)
-            : const SystemUiOverlayStyle(statusBarColor: Colors.white, statusBarIconBrightness: Brightness.dark),
-        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-        foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
         leading: Center(
           child: Tooltip(
             message: 'Profile',
@@ -214,24 +207,23 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: widget.onProfileTap,
               icon: CircleAvatar(
                 radius: 16,
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                 child: Icon(
                   Icons.person,
                   size: 18,
-                  color: Theme.of(context).colorScheme.onPrimary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
           ),
         ),
         title: Text(
-          'Advocatoo',
+          'Advocato',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.3,
+          ),
         ),
-        centerTitle: true,
         actions: [
           IconButton(
             onPressed: widget.onDashboardTap,
@@ -244,37 +236,13 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _searchAndFilterBar(),
           Expanded(
-            child: StreamBuilder<List<Case>>(
-              stream: AppDatabase.instance.watchAllCases(),
+            child: StreamBuilder<List<CaseListItem>>(
+              stream: AppDatabase.instance.watchCaseListItems(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
-                  return SkeletonCaseList(
-                    isLoading: true,
-                    cases: const [],
-                  );
+                  return const SkeletonCaseList(isLoading: true, cases: []);
                 }
-                var list = snapshot.data!;
-                final query = _searchController.text.trim().toLowerCase();
-                if (query.isNotEmpty) {
-                  list = list
-                      .where((c) => c.title.toLowerCase().contains(query))
-                      .toList();
-                }
-                if (_filterCaseType != null) {
-                  list = list.where((c) => c.caseType == _filterCaseType).toList();
-                }
-                if (_filterStatus != null) {
-                  list = list.where((c) => c.status == _filterStatus).toList();
-                }
-                if (_filterCourtLevel != null) {
-                  return FutureBuilder<List<Case>>(
-                    future: _filterByCourtLevel(list),
-                    builder: (ctx, asyncSnap) {
-                      final filtered = asyncSnap.data ?? list;
-                      return _buildRefreshableList(filtered);
-                    },
-                  );
-                }
+                final list = _applyFilters(snapshot.data!);
                 return _buildRefreshableList(list);
               },
             ),
@@ -284,11 +252,39 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildRefreshableList(List<Case> list) {
+  /// Pure, synchronous filtering over the prepared view models — no extra
+  /// database round-trips (court level is matched via the joined hierarchy).
+  List<CaseListItem> _applyFilters(List<CaseListItem> source) {
+    var list = source;
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      list = list.where((c) {
+        return c.title.toLowerCase().contains(query) ||
+            (c.clientName?.toLowerCase().contains(query) ?? false) ||
+            (c.registrationNumber?.toLowerCase().contains(query) ?? false) ||
+            (c.caseType?.toLowerCase().contains(query) ?? false) ||
+            (c.notes?.toLowerCase().contains(query) ?? false);
+      }).toList();
+    }
+    if (_filterCaseType != null) {
+      list = list.where((c) => c.caseType == _filterCaseType).toList();
+    }
+    if (_filterStatus != null) {
+      list = list
+          .where((c) => (c.status ?? 'Active') == _filterStatus)
+          .toList();
+    }
+    if (_filterCourtLevel != null) {
+      list = list.where((c) => c.courtHierarchy == _filterCourtLevel).toList();
+    }
+    return list;
+  }
+
+  Widget _buildRefreshableList(List<CaseListItem> list) {
     if (list.isEmpty) return _emptyState();
     return RefreshIndicator(
       onRefresh: () async {
-        // Force stream to re-evaluate by briefly waiting.
+        HapticFeedback.mediumImpact();
         await Future.delayed(const Duration(milliseconds: 300));
         if (mounted) setState(() {});
       },
@@ -296,26 +292,20 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<List<Case>> _filterByCourtLevel(List<Case> list) async {
-    if (_filterCourtLevel == null) return list;
-    final courtIds =
-        await AppDatabase.instance.getCourtIdsByHierarchy(_filterCourtLevel!);
-    return list
-        .where((c) => c.courtId != null && courtIds.contains(c.courtId))
-        .toList();
-  }
-
   Widget _searchAndFilterBar() {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AdvocatoSpacing.lg,
+        vertical: 6,
+      ),
       child: Column(
         children: [
           SearchBar(
             controller: _searchController,
-            hintText: 'Search by title',
-            leading: const Icon(Icons.search),
+            hintText: 'Search cases, clients, numbers...',
+            leading: Icon(Icons.search, color: colorScheme.onSurfaceVariant),
             onChanged: _onSearchChanged,
             trailing: [
               if (_searchController.text.isNotEmpty)
@@ -327,11 +317,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
             ],
-            padding: const WidgetStatePropertyAll<EdgeInsets>(
-              EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AdvocatoSpacing.sm),
           Row(
             children: [
               Expanded(
@@ -349,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onSelected: (v) => setState(() => _filterCaseType = v),
                         onClear: () => setState(() => _filterCaseType = null),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AdvocatoSpacing.sm),
                       _filterMenuChip(
                         kind: _FilterMenuKind.status,
                         placeholderLabel: 'Status',
@@ -358,20 +345,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         onSelected: (v) => setState(() => _filterStatus = v),
                         onClear: () => setState(() => _filterStatus = null),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AdvocatoSpacing.sm),
                       _filterMenuChip(
                         kind: _FilterMenuKind.court,
                         placeholderLabel: 'Court',
                         selectedValue: _filterCourtLevel,
                         options: _courtLevels,
-                        onSelected: (v) => setState(() => _filterCourtLevel = v),
+                        onSelected: (v) =>
+                            setState(() => _filterCourtLevel = v),
                         onClear: () => setState(() => _filterCourtLevel = null),
                       ),
                     ],
                   ),
                 ),
               ),
-              if (_filterCaseType != null || _filterStatus != null || _filterCourtLevel != null)
+              if (_filterCaseType != null ||
+                  _filterStatus != null ||
+                  _filterCourtLevel != null)
                 TextButton(
                   onPressed: () {
                     setState(() {
@@ -383,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Text('Clear'),
                 ),
             ],
-          ).animate().fadeIn(duration: 180.ms),
+          ),
         ],
       ),
     );
@@ -404,21 +394,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final controller = _ctrlFor(kind);
 
-    // Rounded dropdown “card” style with black border and shadow
     final menuStyle = MenuStyle(
-      elevation: const WidgetStatePropertyAll(10),
-      shadowColor: const WidgetStatePropertyAll(Colors.black),
+      elevation: const WidgetStatePropertyAll(3),
+      shadowColor: WidgetStatePropertyAll(cs.shadow.withValues(alpha: 0.12)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Colors.black, width: 1.5),
+          borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+          side: BorderSide(color: cs.outlineVariant, width: 0.5),
         ),
       ),
       backgroundColor: WidgetStatePropertyAll(cs.surface),
     );
 
     final filteredOptions = searchable && _typeSearchQuery.isNotEmpty
-        ? options.where((o) => o.toLowerCase().contains(_typeSearchQuery.toLowerCase())).toList()
+        ? options
+              .where(
+                (o) => o.toLowerCase().contains(_typeSearchQuery.toLowerCase()),
+              )
+              .toList()
         : options;
 
     final children = <Widget>[];
@@ -426,18 +419,31 @@ class _HomeScreenState extends State<HomeScreen> {
     if (searchable) {
       children.add(
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AdvocatoSpacing.lg,
+            vertical: AdvocatoSpacing.sm,
+          ),
           child: SizedBox(
-            width: 250,
+            width: 280,
             child: TextField(
               controller: _typeSearchController,
               focusNode: _typeSearchFocus,
               decoration: InputDecoration(
                 hintText: 'Search cases...',
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                prefixIcon: const Icon(Icons.search, size: 18),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AdvocatoRadius.small),
+                  borderSide: BorderSide(color: cs.outlineVariant),
+                ),
+                prefixIcon: Icon(
+                  Icons.search,
+                  size: 18,
+                  color: cs.onSurfaceVariant,
+                ),
               ),
               onChanged: (val) {
                 setState(() => _typeSearchQuery = val);
@@ -448,28 +454,31 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // Build menu items using MenuItemButton
-    children.addAll(filteredOptions.map((opt) {
-      final isSelected = selectedValue == opt;
+    children.addAll(
+      filteredOptions.map((opt) {
+        final isSelected = selectedValue == opt;
 
-      return MenuItemButton(
-        closeOnActivate: true,
-        onPressed: () {
-          onSelected(opt);
-          controller.close();
-        },
-        child: Row(
-          children: [
-            SizedBox(
-              width: 20,
-              child: isSelected ? const Icon(Icons.check, size: 18) : const SizedBox.shrink(),
-            ),
-            const SizedBox(width: 8),
-            Text(opt),
-          ],
-        ),
-      );
-    }).toList());
+        return MenuItemButton(
+          closeOnActivate: true,
+          onPressed: () {
+            onSelected(opt);
+            controller.close();
+          },
+          child: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                child: isSelected
+                    ? Icon(Icons.check, size: 18, color: cs.primary)
+                    : const SizedBox.shrink(),
+              ),
+              const SizedBox(width: AdvocatoSpacing.sm),
+              Text(opt),
+            ],
+          ),
+        );
+      }).toList(),
+    );
 
     return MenuAnchor(
       controller: controller,
@@ -484,24 +493,34 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       menuChildren: children,
-      builder: (context, _, __) {
+      builder: (context, _, _) {
         return InputChip(
-          elevation: selected ? 2 : 1,
-          pressElevation: selected ? 3 : 2,
-          shadowColor: cs.shadow.withAlpha(64),
-          selectedShadowColor: cs.shadow.withAlpha(77),
+          elevation: 0,
+          pressElevation: 1,
+          shadowColor: Colors.transparent,
+          selectedShadowColor: Colors.transparent,
           showCheckmark: false,
           backgroundColor: selected ? cs.secondaryContainer : cs.surface,
           selectedColor: cs.secondaryContainer,
-          side: selected
-              ? BorderSide.none
-              : BorderSide(color: cs.outlineVariant.withAlpha(160)),
-          shape: const StadiumBorder(),
+          side: BorderSide(
+            color: selected
+                ? cs.secondaryContainer
+                : cs.outlineVariant.withValues(alpha: 0.6),
+            width: 1,
+          ),
           label: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(selectedValue ?? placeholderLabel),
-              const SizedBox(width: 2),
+              Text(
+                selectedValue ?? placeholderLabel,
+                style: TextStyle(
+                  color: selected
+                      ? cs.onSecondaryContainer
+                      : cs.onSurfaceVariant,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+              const SizedBox(width: AdvocatoSpacing.xs),
               Icon(
                 Icons.arrow_drop_down,
                 size: 18,
@@ -511,9 +530,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           onPressed: () => _toggleMenu(kind),
           onDeleted: selected ? onClear : null,
-          deleteIcon: selected
-              ? Icon(Icons.close, size: 18, color: cs.onSecondaryContainer)
-              : null,
+          deleteIcon: Icon(
+            Icons.close,
+            size: 16,
+            color: cs.onSecondaryContainer,
+          ),
           tooltip: 'Filter by ${placeholderLabel.toLowerCase()}',
         );
       },
@@ -521,70 +542,100 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _emptyState() {
+    final colorScheme = Theme.of(context).colorScheme;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AdvocatoSpacing.xxl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.work_outline_rounded,
-              size: 80,
-              color: Theme.of(context).colorScheme.primary.withAlpha(100),
-            )
-                .animate(onPlay: (c) => c.repeat(reverse: true))
-                .scaleXY(begin: 1.0, end: 1.06, duration: 1800.ms, curve: Curves.easeInOut),
-            const SizedBox(height: 20),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: colorScheme.secondaryContainer.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(AdvocatoRadius.large),
+              ),
+              child: Icon(
+                Icons.work_outline_rounded,
+                size: AdvocatoIconSize.xl,
+                color: colorScheme.secondary.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: AdvocatoSpacing.xl),
             Text(
               'No cases yet',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AdvocatoSpacing.sm),
             Text(
               'Tap the + button below to add your first case\nand start managing your legal practice.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: colorScheme.onSurfaceVariant,
+                height: 1.5,
+              ),
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: AdvocatoSpacing.xl),
+            FilledButton.icon(
+              onPressed: widget.onAddCase,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Your First Case'),
+            ),
           ],
-        ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.05, end: 0, duration: 400.ms),
+        ),
       ),
     );
   }
 
-  Widget _caseList(List<Case> list) {
+  Widget _caseList(List<CaseListItem> list) {
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AdvocatoSpacing.lg),
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: list.length,
       separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
-        final c = list[index];
-        return _CaseCardItem(
-          caseRow: c,
-          onEdit: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AddEditCaseScreen(
-                  caseId: c.id,
-                  onSaved: () => setState(() {}),
-                ),
-              ),
-            );
-          },
-          onDelete: () => _deleteCase(c),
-        )
+        final item = list[index];
+        final card = CaseListCard(
+          item: item,
+          onEdit: () => _editCase(item),
+          onDelete: () => _deleteCase(item),
+          detailBuilder: (_) => CaseDetailScreen(caseId: item.caseId),
+        );
+        // Cap the cumulative stagger so long lists don't feel slow.
+        final delayMs = (index < 8 ? index * 50 : 0);
+        return card
             .animate()
-            .fadeIn(duration: 200.ms, delay: (index * 40).ms)
-            .slideY(begin: 0.06, end: 0, duration: 220.ms, curve: Curves.easeOut);
+            .fadeIn(
+              duration: 300.ms,
+              delay: delayMs.ms,
+              curve: AdvocatoMotion.standard,
+            )
+            .slideY(
+              begin: 0.04,
+              end: 0,
+              duration: 300.ms,
+              curve: Curves.easeOutCubic,
+            );
       },
     );
   }
 
-  Future<void> _deleteCase(Case c) async {
+  Future<void> _editCase(CaseListItem item) async {
+    HapticFeedback.selectionClick();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AddEditCaseScreen(caseId: item.caseId, onSaved: () {}),
+      ),
+    );
+    // The aggregated stream refreshes automatically; nothing else needed.
+  }
+
+  Future<void> _deleteCase(CaseListItem item) async {
+    HapticFeedback.mediumImpact();
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -608,192 +659,20 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (confirm == true) {
-      await AppDatabase.instance.deleteCase(c);
-      if (mounted) {
-        showSuccessFeedback(context, 'Case "${c.title}" deleted');
-        setState(() {});
+      // Cancel reminders for the case's hearings before the cascade delete.
+      final hearings = await AppDatabase.instance.getHearingsForCase(
+        item.caseId,
+      );
+      for (final h in hearings) {
+        await HearingReminderService.instance.cancelForHearing(h.id);
       }
-    }
-  }
-}
-
-/// Individual case card with real-time next hearing + document count.
-class _CaseCardItem extends StatelessWidget {
-  const _CaseCardItem({
-    required this.caseRow,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final Case caseRow;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final db = AppDatabase.instance;
-    final c = caseRow;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return StreamBuilder<List<Hearing>>(
-      stream: db.watchHearingsForCase(c.id),
-      builder: (context, hearingSnap) {
-        return StreamBuilder<List<DocumentFolder>>(
-          stream: db.watchDocumentFoldersForCase(c.id),
-          builder: (context, docSnap) {
-            final hearings = hearingSnap.data ?? [];
-            final docCount = docSnap.data?.length ?? 0;
-
-            // Compute next hearing.
-            final today = DateTime.now();
-            final todayStr =
-                '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-            final upcoming = hearings
-                .where((h) => h.hearingDate.compareTo(todayStr) >= 0)
-                .toList()
-              ..sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
-            final nextHearing = upcoming.isNotEmpty ? upcoming.first : null;
-
-            String subtitle;
-            if (nextHearing != null) {
-              try {
-                final date = DateTime.parse(nextHearing.hearingDate);
-                subtitle = 'Next: ${DateFormat(AppConstants.dateFormatPattern).format(date)}';
-                if (nextHearing.purpose != null && nextHearing.purpose!.isNotEmpty) {
-                  subtitle += ' • ${nextHearing.purpose}';
-                }
-              } catch (_) {
-                subtitle = 'Next: ${nextHearing.hearingDate}';
-              }
-            } else {
-              subtitle = 'No upcoming hearings';
-            }
-
-            return SlidableCaseCard(
-              title: c.title,
-              subtitle: subtitle,
-              onEdit: onEdit,
-              onDelete: onDelete,
-              child: InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => CaseDetailScreen(caseId: c.id),
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: Card(
-                  elevation: 0.5,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                c.title,
-                                style: textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (c.caseType != null && c.caseType!.isNotEmpty)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: _typeColor(c.caseType!, colorScheme),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  c.caseType!,
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Icon(Icons.event_rounded, size: 14, color: colorScheme.onSurfaceVariant),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                subtitle,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (docCount > 0) ...[
-                              const SizedBox(width: 8),
-                              Icon(Icons.folder_outlined, size: 14, color: colorScheme.onSurfaceVariant),
-                              const SizedBox(width: 3),
-                              Text(
-                                '$docCount',
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        if (c.clientName != null && c.clientName!.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(Icons.person_outline_rounded, size: 14, color: colorScheme.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  c.clientName!,
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Color _typeColor(String type, ColorScheme cs) {
-    switch (type) {
-      case 'Civil':
-        return cs.primary;
-      case 'Criminal':
-        return const Color(0xFFC62828);
-      case 'Family':
-        return const Color(0xFF6A1B9A);
-      case 'Corporate':
-        return const Color(0xFF00695C);
-      default:
-        return cs.tertiary;
+      final row = await AppDatabase.instance.getCaseById(item.caseId);
+      if (row != null) {
+        await AppDatabase.instance.deleteCase(row);
+      }
+      if (mounted) {
+        showUndoFeedback(context, 'Case "${item.title}" deleted');
+      }
     }
   }
 }

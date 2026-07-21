@@ -20,31 +20,36 @@ void main() {
 
   /// Verify that the current schema (v5) can be opened correctly and data
   /// operations work — i.e. the generated schema helper matches the live DDL.
-  test('schema v5: startAt opens correctly and current DB matches schema', () async {
-    // Open a database at version 5 using the generated schema helper.
-    final connection = await verifier.startAt(5);
-    final db = AppDatabase.forTesting(connection);
+  test(
+    'schema v5: startAt opens correctly and current DB matches schema',
+    () async {
+      // Open a database at version 5 using the generated schema helper.
+      final connection = await verifier.startAt(5);
+      final db = AppDatabase.forTesting(connection);
 
-    // Seed some data to confirm basic operations work.
-    final caseId = await db.into(db.cases).insert(
-      CasesCompanion.insert(
-        title: 'Schema v5 validation case',
-        createdAt: '2026-01-01T00:00:00.000',
-        updatedAt: '2026-01-01T00:00:00.000',
-      ),
-    );
-    expect(caseId, greaterThan(0));
+      // Seed some data to confirm basic operations work.
+      final caseId = await db
+          .into(db.cases)
+          .insert(
+            CasesCompanion.insert(
+              title: 'Schema v5 validation case',
+              createdAt: '2026-01-01T00:00:00.000',
+              updatedAt: '2026-01-01T00:00:00.000',
+            ),
+          );
+      expect(caseId, greaterThan(0));
 
-    // Read it back.
-    final fetched = await db.getCaseById(caseId);
-    expect(fetched?.title, 'Schema v5 validation case');
+      // Read it back.
+      final fetched = await db.getCaseById(caseId);
+      expect(fetched?.title, 'Schema v5 validation case');
 
-    // Insert a hearing (tests the hearings table is present and usable).
-    final hearingId = await db.insertHearing(
-      HearingsCompanion.insert(caseId: caseId, hearingDate: '2026-06-01'),
-    );
-    expect(hearingId, greaterThan(0));
+      // Insert a hearing (tests the hearings table is present and usable).
+      final hearingId = await db.insertHearing(
+        HearingsCompanion.insert(caseId: caseId, hearingDate: '2026-06-01'),
+      );
+      expect(hearingId, greaterThan(0));
 
-    await db.close();
-  });
+      await db.close();
+    },
+  );
 }

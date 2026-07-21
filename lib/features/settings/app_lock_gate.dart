@@ -12,7 +12,8 @@ class AppLockGate extends ConsumerStatefulWidget {
   ConsumerState<AppLockGate> createState() => _AppLockGateState();
 }
 
-class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingObserver {
+class _AppLockGateState extends ConsumerState<AppLockGate>
+    with WidgetsBindingObserver {
   bool _isLocked = true;
   bool _isAuthenticating = false;
 
@@ -46,7 +47,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
 
   Future<void> _checkLock() async {
     if (_isAuthenticating) return;
-    
+
     // Fast path: if completely disabled, unlock immediately
     final settings = ref.read(appSettingsProvider);
     if (!settings.appLockEnabled) {
@@ -85,9 +86,16 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.lock_outline, size: 64, color: Theme.of(context).colorScheme.primary),
+              Icon(
+                Icons.lock_outline,
+                size: 64,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(height: 24),
-              Text('App Locked', style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                'App Locked',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 24),
               if (!_isAuthenticating)
                 FilledButton.icon(

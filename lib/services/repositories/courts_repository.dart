@@ -35,10 +35,12 @@ class DriftCourtsRepository implements CourtsRepository {
   Future<Court?> getCourtById(int id) => _db.getCourtById(id);
 
   @override
-  Future<Set<int>> getCourtIdsByHierarchy(String hierarchy) => _db.getCourtIdsByHierarchy(hierarchy);
+  Future<Set<int>> getCourtIdsByHierarchy(String hierarchy) =>
+      _db.getCourtIdsByHierarchy(hierarchy);
 
   @override
-  Future<int> countCasesByCourtId(int courtId) => _db.countCasesByCourtId(courtId);
+  Future<int> countCasesByCourtId(int courtId) =>
+      _db.countCasesByCourtId(courtId);
 }
 
 final courtsRepositoryProvider = Provider<CourtsRepository>((ref) {

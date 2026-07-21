@@ -7,10 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/settings/app_settings.dart';
 import '../../services/profile_service.dart';
+import '../../utils/constants.dart';
 
-/// Shows the menu panel as a right-side overlay (half screen width),
-/// with glassmorphism, profile header, and staggered entrance animations.
-/// Closes on outside tap (barrier) or the close button.
 Future<String?> showMenuPanel({
   required BuildContext context,
   required Widget child,
@@ -35,55 +33,60 @@ Future<String?> showMenuPanel({
           child: FocusScope(
             autofocus: true,
             child: SafeArea(
-          child: Builder(
-            builder: (context) {
-              final size = MediaQuery.sizeOf(context);
-              final width = math.min(size.width * 0.75, 480.0);
-              return SizedBox(
-                width: width,
-                height: size.height,
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(24),
-                    bottomLeft: Radius.circular(24),
-                  ),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface.withAlpha(230),
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(24),
-                          bottomLeft: Radius.circular(24),
-                        ),
-                        border: Border.all(
-                          color: Colors.black,
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(40),
-                            blurRadius: 24,
-                            offset: const Offset(-4, 0),
-                          ),
-                        ],
+              child: Builder(
+                builder: (context) {
+                  final size = MediaQuery.sizeOf(context);
+                  final width = math.min(size.width * 0.75, 480.0);
+                  return SizedBox(
+                    width: width,
+                    height: size.height,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(AdvocatoRadius.large),
+                        bottomLeft: Radius.circular(AdvocatoRadius.large),
                       ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: child,
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surface.withValues(alpha: 0.92),
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(AdvocatoRadius.large),
+                              bottomLeft: Radius.circular(AdvocatoRadius.large),
+                            ),
+                            border: Border.all(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant
+                                  .withValues(alpha: 0.3),
+                              width: 0.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.1),
+                                blurRadius: 24,
+                                offset: const Offset(-4, 0),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: child,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
+                  );
+                },
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
-},
-  transitionBuilder: (context, animation, secondaryAnimation, child) {
+      );
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutCubic,
@@ -95,17 +98,12 @@ Future<String?> showMenuPanel({
           begin: const Offset(1, 0),
           end: Offset.zero,
         ).animate(curved),
-        child: FadeTransition(
-          opacity: curved,
-          child: child,
-        ),
+        child: FadeTransition(opacity: curved, child: child),
       );
     },
   );
 }
 
-/// Content for the menu panel: profile header, quick toggles, nav items, footer.
-/// Uses ConsumerStatefulWidget so toggle changes (theme, large text) update in real-time.
 class MenuPanelContent extends ConsumerStatefulWidget {
   const MenuPanelContent({
     super.key,
@@ -166,7 +164,6 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
     super.dispose();
   }
 
-  /// Creates a stagger interval for the [index]-th item.
   Animation<double> _stagger(int index) {
     final begin = (index * 0.06).clamp(0.0, 0.7);
     final end = (begin + 0.4).clamp(begin, 1.0);
@@ -184,7 +181,7 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
         return Opacity(
           opacity: anim.value,
           child: Transform.translate(
-            offset: Offset(12 * (1 - anim.value), 0),
+            offset: Offset(16 * (1 - anim.value), 0),
             child: child,
           ),
         );
@@ -194,7 +191,6 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
 
   @override
   Widget build(BuildContext context) {
-    // Read settings reactively so toggles update immediately.
     final settings = ref.watch(appSettingsProvider);
     final notifier = ref.read(appSettingsProvider.notifier);
 
@@ -204,7 +200,6 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
 
     return Column(
       children: [
-        // Profile header.
         _staggeredItem(
           idx++,
           Container(
@@ -212,8 +207,8 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  colorScheme.primaryContainer.withAlpha(120),
-                  colorScheme.surface.withAlpha(60),
+                  colorScheme.primaryContainer.withValues(alpha: 0.4),
+                  colorScheme.surface.withValues(alpha: 0),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -225,7 +220,9 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
                   radius: 20,
                   backgroundColor: colorScheme.primary,
                   child: Text(
-                    _profileName.isNotEmpty ? _profileName[0].toUpperCase() : 'A',
+                    _profileName.isNotEmpty
+                        ? _profileName[0].toUpperCase()
+                        : 'A',
                     style: textTheme.titleSmall?.copyWith(
                       color: colorScheme.onPrimary,
                       fontWeight: FontWeight.bold,
@@ -261,7 +258,8 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
                   icon: const Icon(Icons.close_rounded, size: 20),
                   tooltip: 'Close menu',
                   style: IconButton.styleFrom(
-                    backgroundColor: colorScheme.surfaceContainerHighest.withAlpha(120),
+                    backgroundColor: colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.5),
                   ),
                 ),
               ],
@@ -269,9 +267,11 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
           ),
         ),
 
-        Divider(height: 1, color: colorScheme.outlineVariant.withAlpha(80)),
+        Divider(
+          height: 1,
+          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+        ),
 
-        // Theme selector (vertical layout).
         _staggeredItem(
           idx++,
           Padding(
@@ -317,7 +317,11 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
         _staggeredItem(
           idx++,
           SwitchListTile(
-            secondary: Icon(Icons.text_increase_rounded, color: colorScheme.primary, size: 20),
+            secondary: Icon(
+              Icons.text_increase_rounded,
+              color: colorScheme.primary,
+              size: 20,
+            ),
             title: const Text('Large Text'),
             value: settings.largeText,
             onChanged: (enabled) => notifier.setLargeText(enabled),
@@ -325,29 +329,93 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
           ),
         ),
 
-        Divider(height: 8, indent: 16, endIndent: 16, color: colorScheme.outlineVariant.withAlpha(60)),
+        Divider(
+          height: 8,
+          indent: 16,
+          endIndent: 16,
+          color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+        ),
 
-        // Navigation items.
         Expanded(
           child: SingleChildScrollView(
             child: Column(
               children: [
-                _staggeredItem(idx++, _menuTile(Icons.person_outline_rounded, 'Profile', widget.onProfile, Colors.blue)),
-                _staggeredItem(idx++, _menuTile(Icons.search_rounded, 'Court Search', widget.onCourtSync, Colors.indigo)),
-                _staggeredItem(idx++, _menuTile(Icons.account_balance_rounded, 'Courts', widget.onCourtsManager, Colors.orange)),
-                _staggeredItem(idx++, _menuTile(Icons.settings_outlined, 'Settings', widget.onSettings, Colors.purple)),
-                _staggeredItem(idx++, _menuTile(Icons.help_outline_rounded, 'FAQs', widget.onFaqs, Colors.green)),
-                _staggeredItem(idx++, _menuTile(Icons.info_outline_rounded, 'About', widget.onAbout, Colors.teal)),
+                _staggeredItem(
+                  idx++,
+                  _menuTile(
+                    Icons.person_outline_rounded,
+                    'Profile',
+                    widget.onProfile,
+                    colorScheme.primary,
+                  ),
+                ),
+                _staggeredItem(
+                  idx++,
+                  _menuTile(
+                    Icons.search_rounded,
+                    'Court Search',
+                    widget.onCourtSync,
+                    colorScheme.secondary,
+                  ),
+                ),
+                _staggeredItem(
+                  idx++,
+                  _menuTile(
+                    Icons.account_balance_rounded,
+                    'Courts',
+                    widget.onCourtsManager,
+                    colorScheme.tertiary,
+                  ),
+                ),
+                _staggeredItem(
+                  idx++,
+                  _menuTile(
+                    Icons.settings_outlined,
+                    'Settings',
+                    widget.onSettings,
+                    colorScheme.primary,
+                  ),
+                ),
+                _staggeredItem(
+                  idx++,
+                  _menuTile(
+                    Icons.help_outline_rounded,
+                    'FAQs',
+                    widget.onFaqs,
+                    colorScheme.secondary,
+                  ),
+                ),
+                _staggeredItem(
+                  idx++,
+                  _menuTile(
+                    Icons.info_outline_rounded,
+                    'About',
+                    widget.onAbout,
+                    colorScheme.tertiary,
+                  ),
+                ),
 
-                Divider(height: 8, indent: 16, endIndent: 16, color: colorScheme.outlineVariant.withAlpha(60)),
+                Divider(
+                  height: 8,
+                  indent: 16,
+                  endIndent: 16,
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+                ),
 
-                _staggeredItem(idx++, _menuTile(Icons.feedback_outlined, 'Feedback', widget.onSendFeedback, Colors.redAccent)),
+                _staggeredItem(
+                  idx++,
+                  _menuTile(
+                    Icons.feedback_outlined,
+                    'Feedback',
+                    widget.onSendFeedback,
+                    colorScheme.error,
+                  ),
+                ),
               ],
             ),
           ),
         ),
 
-        // Footer.
         _staggeredItem(
           idx++,
           Padding(
@@ -355,7 +423,7 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
             child: Text(
               'v${widget.appVersion}',
               style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant.withAlpha(140),
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
             ),
           ),
@@ -364,28 +432,41 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
     );
   }
 
-  Widget _menuTile(IconData icon, String label, VoidCallback onTap, Color iconColor) {
+  Widget _menuTile(
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+    Color iconColor,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-            spreadRadius: 1,
-          ),
-        ],
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(AdvocatoRadius.small),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+        ),
       ),
-      child: ListTile(
-        leading: Icon(icon, color: iconColor, size: 24),
-        title: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-        dense: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        onTap: onTap,
+      // Transparent Material gives the ListTile a Material ancestor for its ink
+      // splash without hiding the Container's surface colour and border.
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          leading: Icon(icon, color: iconColor, size: 22),
+          title: Text(
+            label,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          ),
+          dense: true,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AdvocatoRadius.small),
+          ),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+        ),
       ),
     );
   }
@@ -409,44 +490,48 @@ class _ThemeOption extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AdvocatoRadius.small),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? colorScheme.secondaryContainer : Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected
+              ? colorScheme.secondaryContainer
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(AdvocatoRadius.small),
           border: Border.all(
-            color: Colors.black,
-            width: 1.5,
+            color: isSelected
+                ? colorScheme.secondaryContainer
+                : colorScheme.outlineVariant.withValues(alpha: 0.3),
+            width: 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-              spreadRadius: 1,
-            ),
-          ],
         ),
         child: Row(
           children: [
             Icon(
               icon,
               size: 20,
-              color: isSelected ? colorScheme.onSecondaryContainer : colorScheme.onSurfaceVariant,
+              color: isSelected
+                  ? colorScheme.onSecondaryContainer
+                  : colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 12),
             Text(
               label,
               style: TextStyle(
                 fontSize: 14,
-                color: isSelected ? colorScheme.onSecondaryContainer : colorScheme.onSurface,
+                color: isSelected
+                    ? colorScheme.onSecondaryContainer
+                    : colorScheme.onSurface,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
             if (isSelected) ...[
               const Spacer(),
-              Icon(Icons.check_circle_rounded, size: 18, color: colorScheme.primary),
+              Icon(
+                Icons.check_circle_rounded,
+                size: 18,
+                color: colorScheme.primary,
+              ),
             ],
           ],
         ),

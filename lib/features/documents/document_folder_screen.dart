@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:photo_view/photo_view_gallery.dart';
 
 import '../../database/app_database.dart';
+import '../../utils/constants.dart';
 
 /// Single folder view: grid of images, add (gallery/camera), delete, reorder, export PDF.
 class DocumentFolderScreen extends StatefulWidget {
@@ -49,11 +50,20 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'rename', child: Text('Rename folder')),
-              const PopupMenuItem(value: 'export', child: Text('Export as PDF')),
+              const PopupMenuItem(
+                value: 'rename',
+                child: Text('Rename folder'),
+              ),
+              const PopupMenuItem(
+                value: 'export',
+                child: Text('Export as PDF'),
+              ),
               const PopupMenuItem(
                 value: 'delete',
-                child: Text('Delete folder', style: TextStyle(color: Colors.red)),
+                child: Text(
+                  'Delete folder',
+                  style: TextStyle(color: Colors.red),
+                ),
               ),
             ],
           ),
@@ -66,12 +76,17 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Folder Images', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  'Folder Images',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AdvocatoRadius.small),
+                    ),
                   ),
                   onPressed: () {
                     showModalBottomSheet<void>(
@@ -109,7 +124,9 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<DocumentImage>>(
-              stream: AppDatabase.instance.watchDocumentImagesForFolder(widget.folderId),
+              stream: AppDatabase.instance.watchDocumentImagesForFolder(
+                widget.folderId,
+              ),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(child: Text('Error: ${snapshot.error}'));
@@ -120,7 +137,11 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.photo_library_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
+                        Icon(
+                          Icons.photo_library_outlined,
+                          size: 64,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                         const SizedBox(height: 16),
                         const Text('No images. Add from gallery or camera.'),
                       ],
@@ -130,7 +151,8 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
                 return ReorderableListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: images.length,
-                  onReorder: (oldIndex, newIndex) => _reorder(images, oldIndex, newIndex),
+                  onReorderItem: (oldIndex, newIndex) =>
+                      _reorder(images, oldIndex, newIndex),
                   buildDefaultDragHandles: false,
                   itemBuilder: (context, index) {
                     final img = images[index];
@@ -153,39 +175,67 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
 
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final XFile? file = await _picker.pickImage(source: source, imageQuality: 85);
+      final XFile? file = await _picker.pickImage(
+        source: source,
+        imageQuality: 85,
+      );
       if (file == null || !mounted) return;
       final path = file.path;
       if (path.isEmpty) return;
       final dir = await getApplicationDocumentsDirectory();
-      final caseDir = Directory(p.join(dir.path, 'advocatoo', 'case_${widget.caseId}', 'folder_${widget.folderId}'));
+      final caseDir = Directory(
+        p.join(
+          dir.path,
+          'advocatoo',
+          'case_${widget.caseId}',
+          'folder_${widget.folderId}',
+        ),
+      );
       if (!await caseDir.exists()) await caseDir.create(recursive: true);
       final name = p.basename(path);
-      final dest = File(p.join(caseDir.path, '${DateTime.now().millisecondsSinceEpoch}_$name'));
+      final dest = File(
+        p.join(caseDir.path, '${DateTime.now().millisecondsSinceEpoch}_$name'),
+      );
       await File(path).copy(dest.path);
-      final images = await AppDatabase.instance.getDocumentImagesForFolder(widget.folderId);
-      final sortOrder = images.isEmpty ? 0 : (images.map((i) => i.sortOrder).reduce((a, b) => a > b ? a : b) + 1);
-      await AppDatabase.instance.insertDocumentImage(DocumentImagesCompanion.insert(
-        folderId: widget.folderId,
-        filePath: dest.path,
-        sortOrder: Value(sortOrder),
-        addedAt: DateTime.now().toIso8601String(),
-      ));
-      await AppDatabase.instance.insertActivityLog(ActivityLogCompanion.insert(
-        type: 'document_uploaded',
-        caseId: Value(widget.caseId),
-        title: 'Document added to "${widget.folderName}"',
-        createdAt: DateTime.now().toIso8601String(),
-      ));
+      final images = await AppDatabase.instance.getDocumentImagesForFolder(
+        widget.folderId,
+      );
+      final sortOrder = images.isEmpty
+          ? 0
+          : (images.map((i) => i.sortOrder).reduce((a, b) => a > b ? a : b) +
+                1);
+      await AppDatabase.instance.insertDocumentImage(
+        DocumentImagesCompanion.insert(
+          folderId: widget.folderId,
+          filePath: dest.path,
+          sortOrder: Value(sortOrder),
+          addedAt: DateTime.now().toIso8601String(),
+        ),
+      );
+      await AppDatabase.instance.insertActivityLog(
+        ActivityLogCompanion.insert(
+          type: 'document_uploaded',
+          caseId: Value(widget.caseId),
+          title: 'Document added to "${widget.folderName}"',
+          createdAt: DateTime.now().toIso8601String(),
+        ),
+      );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to add image: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to add image: $e')));
       }
     }
   }
 
-  Future<void> _reorder(List<DocumentImage> images, int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex--;
+  Future<void> _reorder(
+    List<DocumentImage> images,
+    int oldIndex,
+    int newIndex,
+  ) async {
+    // onReorderItem already adjusts newIndex for the removed item, so no
+    // manual `newIndex--` is needed here (unlike the deprecated onReorder).
     final item = images.removeAt(oldIndex);
     images.insert(newIndex, item);
     final db = AppDatabase.instance;
@@ -200,9 +250,14 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete image?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -226,7 +281,9 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
   }
 
   Future<void> _renameFolder() async {
-    final folder = await AppDatabase.instance.getDocumentFolderById(widget.folderId);
+    final folder = await AppDatabase.instance.getDocumentFolderById(
+      widget.folderId,
+    );
     if (folder == null || !mounted) return;
     final controller = TextEditingController(text: folder.name);
     final name = await showDialog<String>(
@@ -239,7 +296,10 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
           autofocus: true,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
             child: const Text('Save'),
@@ -248,7 +308,9 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
       ),
     );
     if (name != null && name.isNotEmpty && mounted) {
-      await AppDatabase.instance.updateDocumentFolder(folder.copyWith(name: name));
+      await AppDatabase.instance.updateDocumentFolder(
+        folder.copyWith(name: name),
+      );
       setState(() {});
     }
   }
@@ -259,11 +321,18 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete folder?'),
-        content: const Text('All images in this folder will be deleted. This cannot be undone.'),
+        content: const Text(
+          'All images in this folder will be deleted. This cannot be undone.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -271,7 +340,9 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
       ),
     );
     if (confirm != true) return;
-    final folder = await AppDatabase.instance.getDocumentFolderById(widget.folderId);
+    final folder = await AppDatabase.instance.getDocumentFolderById(
+      widget.folderId,
+    );
     if (folder != null) {
       await AppDatabase.instance.deleteDocumentFolder(folder);
       if (mounted) navigator.pop();
@@ -280,31 +351,39 @@ class _DocumentFolderScreenState extends State<DocumentFolderScreen> {
 
   Future<void> _exportPdf() async {
     final messenger = ScaffoldMessenger.of(context);
-    final images = await AppDatabase.instance.getDocumentImagesForFolder(widget.folderId);
+    final images = await AppDatabase.instance.getDocumentImagesForFolder(
+      widget.folderId,
+    );
     if (images.isEmpty) {
-      messenger.showSnackBar(const SnackBar(content: Text('No images to export')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No images to export')),
+      );
       return;
     }
     final pdf = pw.Document();
     for (final img in images) {
       final file = File(img.filePath);
       if (!await file.exists()) continue;
-          final bytes = await file.readAsBytes();
-          final pdfImage = pw.MemoryImage(bytes);
-          pdf.addPage(
-            pw.Page(
-              pageFormat: PdfPageFormat.a4,
-              build: (pw.Context ctx) => pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain)),
-            ),
-          );
+      final bytes = await file.readAsBytes();
+      final pdfImage = pw.MemoryImage(bytes);
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (pw.Context ctx) =>
+              pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain)),
+        ),
+      );
     }
     final dir = await getApplicationDocumentsDirectory();
-    final out = File(p.join(dir.path, '${widget.folderName}_${DateTime.now().millisecondsSinceEpoch}.pdf'));
+    final out = File(
+      p.join(
+        dir.path,
+        '${widget.folderName}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      ),
+    );
     await out.writeAsBytes(await pdf.save());
     if (mounted) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('PDF saved: ${out.path}')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('PDF saved: ${out.path}')));
     }
   }
 }
@@ -333,10 +412,7 @@ class _ImageGridTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            InkWell(
-              onTap: onTap,
-              child: _buildThumbnail(),
-            ),
+            InkWell(onTap: onTap, child: _buildThumbnail()),
             Positioned(
               top: 4,
               right: 4,
@@ -344,7 +420,11 @@ class _ImageGridTile extends StatelessWidget {
                 color: Colors.black54,
                 shape: const CircleBorder(),
                 child: IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                   onPressed: onDelete,
                 ),
               ),
@@ -356,8 +436,15 @@ class _ImageGridTile extends StatelessWidget {
                 index: index,
                 child: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
-                  child: const Icon(Icons.drag_handle, color: Colors.white, size: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.drag_handle,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
               ),
             ),
@@ -370,7 +457,10 @@ class _ImageGridTile extends StatelessWidget {
   Widget _buildThumbnail() {
     final file = File(image.filePath);
     if (!file.existsSync()) {
-      return const ColoredBox(color: Colors.grey, child: Center(child: Icon(Icons.broken_image, size: 48)));
+      return const ColoredBox(
+        color: Colors.grey,
+        child: Center(child: Icon(Icons.broken_image, size: 48)),
+      );
     }
     return Image.file(file, fit: BoxFit.cover);
   }

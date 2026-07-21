@@ -11,6 +11,7 @@ Future<void> showDashboardSheet(BuildContext context) async {
   final data = await DashboardData.load();
   if (!context.mounted) return;
   final textTheme = Theme.of(context).textTheme;
+  final colorScheme = Theme.of(context).colorScheme;
   WoltModalSheet.show<void>(
     context: context,
     pageListBuilder: (modalContext) {
@@ -33,14 +34,19 @@ Future<void> showDashboardSheet(BuildContext context) async {
                   _StatTile(label: 'Active cases', value: data.activeCases),
                   const SizedBox(height: 8),
                   _StatTile(
-                      label: 'Pending hearings',
-                      value: data.pendingHearings),
+                    label: 'Pending hearings',
+                    value: data.pendingHearings,
+                  ),
                   const SizedBox(height: 8),
                   _StatTile(
-                      label: 'Hearings this week',
-                      value:
-                          data.hearingsThisWeekCounts.fold<int>(0, (a, b) => a + b)),
-                  if (data.nextHearing != null && data.nextHearingCaseTitle != null) ...[
+                    label: 'Hearings this week',
+                    value: data.hearingsThisWeekCounts.fold<int>(
+                      0,
+                      (a, b) => a + b,
+                    ),
+                  ),
+                  if (data.nextHearing != null &&
+                      data.nextHearingCaseTitle != null) ...[
                     const SizedBox(height: 12),
                     Card(
                       child: Padding(
@@ -51,9 +57,8 @@ Future<void> showDashboardSheet(BuildContext context) async {
                             Text(
                               'Next hearing',
                               style: textTheme.labelLarge?.copyWith(
-                                  color: Theme.of(modalContext)
-                                      .colorScheme
-                                      .primary),
+                                color: colorScheme.primary,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
@@ -62,7 +67,9 @@ Future<void> showDashboardSheet(BuildContext context) async {
                             ),
                             Text(
                               _formatHearingDate(data.nextHearing!),
-                              style: textTheme.bodySmall,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
@@ -73,8 +80,9 @@ Future<void> showDashboardSheet(BuildContext context) async {
                   _CasesByTypeSection(casesByType: data.casesByType),
                   const SizedBox(height: 8),
                   _StatTile(
-                      label: 'Cases added this month',
-                      value: data.casesAddedThisMonth),
+                    label: 'Cases added this month',
+                    value: data.casesAddedThisMonth,
+                  ),
                   const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: WoltModalSheet.of(modalContext).showNext,
@@ -109,8 +117,9 @@ Future<void> showDashboardSheet(BuildContext context) async {
 
 String _formatHearingDate(Hearing h) {
   final dateStr = h.hearingDate.length >= 10
-      ? DateFormat(AppConstants.dateFormatPattern)
-          .format(DateTime.parse(h.hearingDate))
+      ? DateFormat(
+          AppConstants.dateFormatPattern,
+        ).format(DateTime.parse(h.hearingDate))
       : h.hearingDate;
   String timeStr = '';
   if (h.hearingTime != null && h.hearingTime!.length >= 5) {
@@ -138,8 +147,10 @@ class _StatTile extends StatelessWidget {
         title: Text(label),
         trailing: _AnimatedCount(
           value: value,
-          duration: const Duration(milliseconds: 350),
-          style: Theme.of(context).textTheme.titleLarge,
+          duration: const Duration(milliseconds: 500),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -170,8 +181,10 @@ class _AnimatedCountState extends State<_AnimatedCount>
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: widget.duration);
-    _animation = Tween<double>(begin: 0, end: widget.value.toDouble())
-        .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    _animation = Tween<double>(
+      begin: 0,
+      end: widget.value.toDouble(),
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _controller.forward();
   }
 
@@ -186,10 +199,7 @@ class _AnimatedCountState extends State<_AnimatedCount>
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, _) {
-        return Text(
-          '${_animation.value.round()}',
-          style: widget.style,
-        );
+        return Text('${_animation.value.round()}', style: widget.style);
       },
     );
   }
@@ -201,6 +211,7 @@ class _CasesByTypeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     if (casesByType.isEmpty) return const SizedBox.shrink();
     final types = ['Civil', 'Criminal', 'Family', 'Corporate'];
     return Card(
@@ -211,8 +222,9 @@ class _CasesByTypeSection extends StatelessWidget {
           children: [
             Text(
               'Cases by type',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.primary),
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(color: colorScheme.primary),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -224,33 +236,30 @@ class _CasesByTypeSection extends StatelessWidget {
                     Chip(
                       label: Text('$t: ${casesByType[t]}'),
                       avatar: CircleAvatar(
-                        backgroundColor:
-                            Theme.of(context).colorScheme.primaryContainer,
+                        backgroundColor: colorScheme.primaryContainer,
                         child: Text(
                           '${(casesByType[t] ?? 0)}',
                           style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer),
+                            fontSize: 12,
+                            color: colorScheme.onPrimaryContainer,
+                          ),
                         ),
                       ),
                     ),
                 if (casesByType['Other'] != null && casesByType['Other']! > 0)
                   Chip(
-                      label: Text('Other: ${casesByType['Other']}'),
-                      avatar: CircleAvatar(
-                        backgroundColor:
-                            Theme.of(context).colorScheme.primaryContainer,
-                        child: Text(
-                          '${casesByType['Other']}',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer),
+                    label: Text('Other: ${casesByType['Other']}'),
+                    avatar: CircleAvatar(
+                      backgroundColor: colorScheme.primaryContainer,
+                      child: Text(
+                        '${casesByType['Other']}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onPrimaryContainer,
                         ),
-                      )),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],

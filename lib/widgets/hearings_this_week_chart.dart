@@ -12,7 +12,9 @@ class HearingsThisWeekBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxY = counts.isEmpty ? 1.0 : (counts.reduce((a, b) => a > b ? a : b) + 1).toDouble();
+    final maxY = counts.isEmpty
+        ? 1.0
+        : (counts.reduce((a, b) => a > b ? a : b) + 1).toDouble();
     if (maxY <= 0) return const SizedBox(height: 160);
     return SizedBox(
       height: 160,
@@ -32,7 +34,9 @@ class HearingsThisWeekBarChart extends StatelessWidget {
                   toY: v.toDouble(),
                   color: Theme.of(context).colorScheme.primary,
                   width: 16,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(4),
+                  ),
                 ),
               ],
             );

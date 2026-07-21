@@ -71,6 +71,15 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ),
+          SwitchListTile(
+            title: const Text('Use system colors'),
+            subtitle: const Text(
+              'Adapt Advocato’s colors to your phone wallpaper. '
+              'Off keeps the navy & gold brand.',
+            ),
+            value: settings.useDynamicColor,
+            onChanged: (value) => notifier.setUseDynamicColor(value),
+          ),
 
           const Divider(),
 
@@ -100,12 +109,17 @@ class SettingsScreen extends ConsumerWidget {
           if (settings.remindersEnabled) ...[
             ListTile(
               title: const Text('Reminder time'),
-              subtitle: Text(_formatTime(settings.reminderHour, settings.reminderMinute)),
+              subtitle: Text(
+                _formatTime(settings.reminderHour, settings.reminderMinute),
+              ),
               trailing: const Icon(Icons.access_time_rounded, size: 20),
               onTap: () async {
                 final picked = await showTimePicker(
                   context: context,
-                  initialTime: TimeOfDay(hour: settings.reminderHour, minute: settings.reminderMinute),
+                  initialTime: TimeOfDay(
+                    hour: settings.reminderHour,
+                    minute: settings.reminderMinute,
+                  ),
                 );
                 if (picked != null) {
                   notifier.setReminderTime(picked.hour, picked.minute);
@@ -116,7 +130,11 @@ class SettingsScreen extends ConsumerWidget {
               title: const Text('Excluded days'),
               subtitle: Text(_excludedDaysLabel(settings.excludedDays)),
               trailing: const Icon(Icons.edit_calendar_rounded, size: 20),
-              onTap: () => _showExcludedDaysPicker(context, settings.excludedDays, notifier),
+              onTap: () => _showExcludedDaysPicker(
+                context,
+                settings.excludedDays,
+                notifier,
+              ),
             ),
           ],
 
@@ -128,11 +146,16 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Date format'),
             subtitle: Text(settings.dateFormat),
             trailing: const Icon(Icons.arrow_drop_down),
-            onTap: () => _showDateFormatPicker(context, settings.dateFormat, notifier),
+            onTap: () =>
+                _showDateFormatPicker(context, settings.dateFormat, notifier),
           ),
           SwitchListTile(
             title: const Text('24-hour time'),
-            subtitle: Text(settings.use24hTime ? 'Using 24h format (e.g. 14:30)' : 'Using 12h format (e.g. 2:30 PM)'),
+            subtitle: Text(
+              settings.use24hTime
+                  ? 'Using 24h format (e.g. 14:30)'
+                  : 'Using 12h format (e.g. 2:30 PM)',
+            ),
             value: settings.use24hTime,
             onChanged: (value) => notifier.setUse24hTime(value),
           ),
@@ -149,12 +172,18 @@ class SettingsScreen extends ConsumerWidget {
               if (kIsWeb) {
                 final success = await service.shareBackup();
                 if (success && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup shared successfully!')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Backup shared successfully!'),
+                    ),
+                  );
                 }
               } else {
                 final path = await service.exportBackup();
                 if (path != null && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup saved to $path')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Backup saved to $path')),
+                  );
                 }
               }
             },
@@ -164,9 +193,13 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Share Backup'),
             subtitle: const Text('Share your backup file via other apps'),
             onTap: () async {
-              final success = await ref.read(backupRestoreServiceProvider).shareBackup();
+              final success = await ref
+                  .read(backupRestoreServiceProvider)
+                  .shareBackup();
               if (success && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup shared successfully!')));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Backup shared successfully!')),
+                );
               }
             },
           ),
@@ -175,10 +208,16 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Restore Backup'),
             subtitle: const Text('Import data from a backup JSON file'),
             onTap: () async {
-              final success = await ref.read(backupRestoreServiceProvider).importBackup();
+              final success = await ref
+                  .read(backupRestoreServiceProvider)
+                  .importBackup();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(success ? 'Restore successful!' : 'Restore failed.')),
+                  SnackBar(
+                    content: Text(
+                      success ? 'Restore successful!' : 'Restore failed.',
+                    ),
+                  ),
                 );
               }
             },
@@ -194,9 +233,9 @@ class SettingsScreen extends ConsumerWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w600,
-            ),
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -214,7 +253,11 @@ class SettingsScreen extends ConsumerWidget {
     return days.map((d) => _weekdayLabels[d] ?? '?').join(', ');
   }
 
-  void _showExcludedDaysPicker(BuildContext context, Set<int> current, AppSettingsNotifier notifier) {
+  void _showExcludedDaysPicker(
+    BuildContext context,
+    Set<int> current,
+    AppSettingsNotifier notifier,
+  ) {
     final selected = Set<int>.from(current);
     showDialog<void>(
       context: context,
@@ -262,7 +305,11 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showDateFormatPicker(BuildContext context, String current, AppSettingsNotifier notifier) {
+  void _showDateFormatPicker(
+    BuildContext context,
+    String current,
+    AppSettingsNotifier notifier,
+  ) {
     showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -273,7 +320,9 @@ class SettingsScreen extends ConsumerWidget {
             return ListTile(
               title: Text(fmt),
               leading: Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
                 color: selected ? Theme.of(ctx).colorScheme.primary : null,
               ),
               onTap: () {

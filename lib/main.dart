@@ -11,23 +11,17 @@ import 'app/theme/advocato_theme.dart';
 import 'utils/constants.dart';
 
 void main() {
-  // Global error handler for async Dart errors.
   runZonedGuarded(
     () {
       WidgetsFlutterBinding.ensureInitialized();
       usePathUrlStrategy();
 
-      // Global error handler for Flutter framework errors.
       FlutterError.onError = (details) {
         FlutterError.presentError(details);
         debugPrint('[FlutterError] ${details.exceptionAsString()}');
       };
 
-      runApp(
-        const ProviderScope(
-          child: AdvocatoApp(),
-        ),
-      );
+      runApp(const ProviderScope(child: AdvocatoApp()));
     },
     (error, stack) {
       debugPrint('[ZoneError] $error\n$stack');
@@ -43,7 +37,6 @@ class AdvocatoApp extends ConsumerStatefulWidget {
 }
 
 class _AdvocatoAppState extends ConsumerState<AdvocatoApp> {
-  // Cache themes so they are not rebuilt on every frame.
   late final ThemeData _lightTheme = buildAdvocatoLightTheme();
   late final ThemeData _darkTheme = buildAdvocatoDarkTheme();
 
@@ -54,11 +47,16 @@ class _AdvocatoAppState extends ConsumerState<AdvocatoApp> {
 
     return DynamicColorBuilder(
       builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
-        final light = lightDynamic != null
-            ? _lightTheme.copyWith(colorScheme: lightDynamic)
+        // Material You is opt-in: only adopt wallpaper colours when the user
+        // has explicitly enabled it. Otherwise the Advocato navy/gold brand is
+        // preserved. Even when enabled, the gold FAB / component theming carries
+        // the legal identity so the UI never looks fully random.
+        final useDynamic = settings.useDynamicColor;
+        final light = (useDynamic && lightDynamic != null)
+            ? _lightTheme.copyWith(colorScheme: lightDynamic.harmonized())
             : _lightTheme;
-        final dark = darkDynamic != null
-            ? _darkTheme.copyWith(colorScheme: darkDynamic)
+        final dark = (useDynamic && darkDynamic != null)
+            ? _darkTheme.copyWith(colorScheme: darkDynamic.harmonized())
             : _darkTheme;
 
         return MaterialApp.router(
@@ -82,4 +80,3 @@ class _AdvocatoAppState extends ConsumerState<AdvocatoApp> {
     );
   }
 }
-

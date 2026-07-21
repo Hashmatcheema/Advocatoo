@@ -27,9 +27,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            home: AppLockGate(
-              child: const Text('Sensitive Data'),
-            ),
+            home: AppLockGate(child: const Text('Sensitive Data')),
           ),
         ),
       );
@@ -41,7 +39,9 @@ void main() {
       expect(find.text('App Locked'), findsNothing);
     });
 
-    testWidgets('shows lock screen if AppLock is enabled and auth fails', (tester) async {
+    testWidgets('shows lock screen if AppLock is enabled and auth fails', (
+      tester,
+    ) async {
       final fakeService = FakeAppLockService();
       fakeService.authenticateResult = false; // Force auth failure
 
@@ -52,15 +52,13 @@ void main() {
             appLockServiceProvider.overrideWithValue(fakeService),
           ],
           child: MaterialApp(
-            home: AppLockGate(
-              child: const Text('Sensitive Data'),
-            ),
+            home: AppLockGate(child: const Text('Sensitive Data')),
           ),
         ),
       );
 
       await tester.pump(); // Start building
-      
+
       // Wait for async auth to complete
       await tester.pumpAndSettle();
 
@@ -69,7 +67,9 @@ void main() {
       expect(fakeService.authenticateCallCount, 1);
     });
 
-    testWidgets('shows child widget if AppLock is enabled and auth succeeds', (tester) async {
+    testWidgets('shows child widget if AppLock is enabled and auth succeeds', (
+      tester,
+    ) async {
       final fakeService = FakeAppLockService();
       fakeService.authenticateResult = true; // Force auth success
 
@@ -80,15 +80,13 @@ void main() {
             appLockServiceProvider.overrideWithValue(fakeService),
           ],
           child: MaterialApp(
-            home: AppLockGate(
-              child: const Text('Sensitive Data'),
-            ),
+            home: AppLockGate(child: const Text('Sensitive Data')),
           ),
         ),
       );
 
       await tester.pump(); // Start building
-      
+
       // Wait for async auth to complete
       await tester.pumpAndSettle();
 

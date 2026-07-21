@@ -2,6 +2,10 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import 'case_list_item.dart';
+
+export 'case_list_item.dart';
+
 part 'app_database.g.dart';
 
 class Courts extends Table {
@@ -14,8 +18,10 @@ class Courts extends Table {
 class Cases extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get title => text()();
-  TextColumn get caseType => text().nullable()(); // Civil/Criminal/Family/Corporate
-  TextColumn get status => text().withDefault(const Constant('Active'))(); // Active/Closed
+  TextColumn get caseType =>
+      text().nullable()(); // Civil/Criminal/Family/Corporate
+  TextColumn get status =>
+      text().withDefault(const Constant('Active'))(); // Active/Closed
   TextColumn get registrationNumber => text().nullable()();
   TextColumn get dateFiled => text().nullable()(); // ISO date
   IntColumn get courtId => integer().nullable().references(Courts, #id)();
@@ -34,7 +40,8 @@ class Cases extends Table {
 
 class Hearings extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get caseId => integer().references(Cases, #id, onDelete: KeyAction.cascade)();
+  IntColumn get caseId =>
+      integer().references(Cases, #id, onDelete: KeyAction.cascade)();
   TextColumn get hearingDate => text()(); // ISO date YYYY-MM-DD
   TextColumn get hearingTime => text().nullable()(); // 24h HH:mm
   TextColumn get purpose => text().nullable()(); // Bail/Evidence/Arguments/etc.
@@ -44,14 +51,16 @@ class Hearings extends Table {
 
 class DocumentFolders extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get caseId => integer().references(Cases, #id, onDelete: KeyAction.cascade)();
+  IntColumn get caseId =>
+      integer().references(Cases, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text()();
   TextColumn get createdAt => text()();
 }
 
 class DocumentImages extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get folderId => integer().references(DocumentFolders, #id, onDelete: KeyAction.cascade)();
+  IntColumn get folderId =>
+      integer().references(DocumentFolders, #id, onDelete: KeyAction.cascade)();
   TextColumn get filePath => text()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   TextColumn get addedAt => text()();
@@ -59,7 +68,8 @@ class DocumentImages extends Table {
 
 class ActivityLog extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get type => text()(); // case_added, hearing_added, document_uploaded
+  TextColumn get type =>
+      text()(); // case_added, hearing_added, document_uploaded
   IntColumn get caseId => integer().nullable().references(Cases, #id)();
   IntColumn get hearingId => integer().nullable()();
   TextColumn get title => text()(); // short description for list
@@ -72,7 +82,17 @@ class NotificationHistory extends Table {
   TextColumn get summary => text()();
 }
 
-@DriftDatabase(tables: [Courts, Cases, Hearings, DocumentFolders, DocumentImages, ActivityLog, NotificationHistory])
+@DriftDatabase(
+  tables: [
+    Courts,
+    Cases,
+    Hearings,
+    DocumentFolders,
+    DocumentImages,
+    ActivityLog,
+    NotificationHistory,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase._(super.e);
 
@@ -103,32 +123,49 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (migrator, from, to) async {
-          if (from < 2) {
-            await migrator.createTable(hearings);
-          }
-          if (from < 3) {
-            await migrator.createTable(documentFolders);
-            await migrator.createTable(documentImages);
-          }
-          if (from < 4) {
-            await migrator.createTable(activityLog);
-            await migrator.createTable(notificationHistory);
-          }
-          if (from < 5) {
-            // Performance indexes.
-            await customStatement('CREATE INDEX IF NOT EXISTS idx_hearings_case_id ON hearings(case_id)');
-            await customStatement('CREATE INDEX IF NOT EXISTS idx_hearings_date ON hearings(hearing_date)');
-            await customStatement('CREATE INDEX IF NOT EXISTS idx_cases_status ON cases(status)');
-            // UNIQUE constraint: one hearing per case per day (SRD §7.3).
-            await customStatement('CREATE UNIQUE INDEX IF NOT EXISTS idx_hearings_unique_per_day ON hearings(case_id, hearing_date)');
-          }
-        },
-      );
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.createTable(hearings);
+      }
+      if (from < 3) {
+        await migrator.createTable(documentFolders);
+        await migrator.createTable(documentImages);
+      }
+      if (from < 4) {
+        await migrator.createTable(activityLog);
+        await migrator.createTable(notificationHistory);
+      }
+      if (from < 5) {
+        // Performance indexes.
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_hearings_case_id ON hearings(case_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_hearings_date ON hearings(hearing_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_cases_status ON cases(status)',
+        );
+        // UNIQUE constraint: one hearing per case per day (SRD §7.3).
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_hearings_unique_per_day ON hearings(case_id, hearing_date)',
+        );
+      }
+      if (from < 6) {
+        // Normalize short hierarchy values to full names (matching dropdown options).
+        await customStatement(
+          "UPDATE courts SET hierarchy = 'High Court' WHERE hierarchy = 'High'",
+        );
+        await customStatement(
+          "UPDATE courts SET hierarchy = 'District Court' WHERE hierarchy = 'District'",
+        );
+      }
+    },
+  );
 
   // Courts
   Future<int> insertCourt(CourtsCompanion court) => into(courts).insert(court);
@@ -139,11 +176,12 @@ class AppDatabase extends _$AppDatabase {
   Future<Court?> getCourtById(int id) =>
       (select(courts)..where((t) => t.id.equals(id))).getSingleOrNull();
   Future<Set<int>> getCourtIdsByHierarchy(String hierarchy) =>
-      (select(courts)..where((t) => t.hierarchy.equals(hierarchy)))
-          .get()
-          .then((l) => l.map((c) => c.id).toSet());
-  Future<int> countCasesByCourtId(int courtId) =>
-      (select(cases)..where((c) => c.courtId.equals(courtId))).get().then((l) => l.length);
+      (select(courts)..where((t) => t.hierarchy.equals(hierarchy))).get().then(
+        (l) => l.map((c) => c.id).toSet(),
+      );
+  Future<int> countCasesByCourtId(int courtId) => (select(
+    cases,
+  )..where((c) => c.courtId.equals(courtId))).get().then((l) => l.length);
 
   // Cases
   Future<int> insertCase(CasesCompanion caseRow) => into(cases).insert(caseRow);
@@ -153,6 +191,84 @@ class AppDatabase extends _$AppDatabase {
       (select(cases)..where((c) => c.id.equals(id))).getSingleOrNull();
   Future<List<Case>> getAllCases() => select(cases).get();
   Stream<List<Case>> watchAllCases() => select(cases).watch();
+
+  /// Single aggregated stream powering the Home case list.
+  ///
+  /// One query returns everything a case card needs (court name, next/last
+  /// hearing, document-folder count) so the Home screen never opens a database
+  /// stream per card. `readsFrom` keeps it reactive to changes in any of the
+  /// source tables. "Today" is computed in SQL via `date('now','localtime')`
+  /// so no bind variables are needed.
+  Stream<List<CaseListItem>> watchCaseListItems() {
+    const sql = '''
+      SELECT
+        c.id                  AS id,
+        c.title               AS title,
+        c.case_type           AS case_type,
+        c.status              AS status,
+        c.registration_number AS registration_number,
+        c.client_name         AS client_name,
+        c.notes               AS notes,
+        c.court_id            AS court_id,
+        co.name               AS court_name,
+        co.hierarchy          AS court_hierarchy,
+        (SELECT MIN(h.hearing_date) FROM hearings h
+           WHERE h.case_id = c.id AND h.hearing_date >= date('now','localtime')
+        ) AS next_date,
+        (SELECT h2.purpose FROM hearings h2
+           WHERE h2.case_id = c.id
+             AND h2.hearing_date = (
+               SELECT MIN(h3.hearing_date) FROM hearings h3
+                 WHERE h3.case_id = c.id AND h3.hearing_date >= date('now','localtime'))
+           LIMIT 1
+        ) AS next_purpose,
+        (SELECT h2.hearing_time FROM hearings h2
+           WHERE h2.case_id = c.id
+             AND h2.hearing_date = (
+               SELECT MIN(h3.hearing_date) FROM hearings h3
+                 WHERE h3.case_id = c.id AND h3.hearing_date >= date('now','localtime'))
+           LIMIT 1
+        ) AS next_time,
+        (SELECT MAX(h.hearing_date) FROM hearings h
+           WHERE h.case_id = c.id AND h.hearing_date < date('now','localtime')
+        ) AS last_date,
+        (SELECT COUNT(*) FROM document_folders df WHERE df.case_id = c.id) AS doc_count,
+        (SELECT COUNT(*) FROM hearings h WHERE h.case_id = c.id) AS hearing_count
+      FROM cases c
+      LEFT JOIN courts co ON co.id = c.court_id
+      ORDER BY c.updated_at DESC
+    ''';
+
+    return customSelect(
+      sql,
+      readsFrom: {cases, courts, hearings, documentFolders},
+    ).watch().map(
+      (rows) => rows
+          .map(
+            (row) => CaseListItem(
+              caseId: row.read<int>('id'),
+              title: row.read<String>('title'),
+              caseType: row.readNullable<String>('case_type'),
+              status: row.readNullable<String>('status'),
+              registrationNumber: row.readNullable<String>(
+                'registration_number',
+              ),
+              clientName: row.readNullable<String>('client_name'),
+              notes: row.readNullable<String>('notes'),
+              courtId: row.readNullable<int>('court_id'),
+              courtName: row.readNullable<String>('court_name'),
+              courtHierarchy: row.readNullable<String>('court_hierarchy'),
+              nextHearingDate: row.readNullable<String>('next_date'),
+              nextHearingPurpose: row.readNullable<String>('next_purpose'),
+              nextHearingTime: row.readNullable<String>('next_time'),
+              lastHearingDate: row.readNullable<String>('last_date'),
+              docFolderCount: row.read<int>('doc_count'),
+              hearingCount: row.read<int>('hearing_count'),
+            ),
+          )
+          .toList(),
+    );
+  }
 
   Future<List<Case>> getCasesFiltered({
     String? searchQuery,
@@ -184,7 +300,9 @@ class AppDatabase extends _$AppDatabase {
     // Court-level filter requires a secondary lookup (JOIN isn't trivial with drift simple API).
     if (courtLevel != null && courtLevel.isNotEmpty) {
       final courtIds = await getCourtIdsByHierarchy(courtLevel);
-      list = list.where((c) => c.courtId != null && courtIds.contains(c.courtId)).toList();
+      list = list
+          .where((c) => c.courtId != null && courtIds.contains(c.courtId))
+          .toList();
     }
 
     return list;
@@ -211,8 +329,9 @@ class AppDatabase extends _$AppDatabase {
     final today = DateTime.now();
     final todayStr =
         '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    return (select(hearings)..where((h) => h.hearingDate.isBiggerOrEqualValue(todayStr)))
-        .get();
+    return (select(
+      hearings,
+    )..where((h) => h.hearingDate.isBiggerOrEqualValue(todayStr))).get();
   }
 
   /// Count hearings per calendar day for badge. Keys: DateTime(year,month,day).
@@ -235,18 +354,20 @@ class AppDatabase extends _$AppDatabase {
 
   /// True if this case already has a hearing on the given ISO date (for duplicate check).
   /// Pass [excludeHearingId] when editing to allow same date for the current hearing.
-  Future<bool> hasHearingOnDate(int caseId, String isoDate,
-      {int? excludeHearingId}) async {
-    final list = await (select(hearings)
-          ..where((h) {
-            var p =
-                h.caseId.equals(caseId) & h.hearingDate.equals(isoDate);
-            if (excludeHearingId != null) {
-              p = p & h.id.isNotValue(excludeHearingId);
-            }
-            return p;
-          }))
-        .get();
+  Future<bool> hasHearingOnDate(
+    int caseId,
+    String isoDate, {
+    int? excludeHearingId,
+  }) async {
+    final list =
+        await (select(hearings)..where((h) {
+              var p = h.caseId.equals(caseId) & h.hearingDate.equals(isoDate);
+              if (excludeHearingId != null) {
+                p = p & h.id.isNotValue(excludeHearingId);
+              }
+              return p;
+            }))
+            .get();
     return list.isNotEmpty;
   }
 
@@ -257,8 +378,9 @@ class AppDatabase extends _$AppDatabase {
       update(documentFolders).replace(folder);
   Future<int> deleteDocumentFolder(DocumentFolder folder) =>
       delete(documentFolders).delete(folder);
-  Future<DocumentFolder?> getDocumentFolderById(int id) =>
-      (select(documentFolders)..where((f) => f.id.equals(id))).getSingleOrNull();
+  Future<DocumentFolder?> getDocumentFolderById(int id) => (select(
+    documentFolders,
+  )..where((f) => f.id.equals(id))).getSingleOrNull();
   Stream<List<DocumentFolder>> watchDocumentFoldersForCase(int caseId) =>
       (select(documentFolders)..where((f) => f.caseId.equals(caseId))).watch();
   Future<List<DocumentFolder>> getDocumentFoldersForCase(int caseId) =>
@@ -274,19 +396,31 @@ class AppDatabase extends _$AppDatabase {
   Future<DocumentImage?> getDocumentImageById(int id) =>
       (select(documentImages)..where((i) => i.id.equals(id))).getSingleOrNull();
   Stream<List<DocumentImage>> watchDocumentImagesForFolder(int folderId) =>
-      (select(documentImages)..where((i) => i.folderId.equals(folderId))..orderBy([(t) => OrderingTerm(expression: t.sortOrder)])).watch();
+      (select(documentImages)
+            ..where((i) => i.folderId.equals(folderId))
+            ..orderBy([(t) => OrderingTerm(expression: t.sortOrder)]))
+          .watch();
   Future<List<DocumentImage>> getDocumentImagesForFolder(int folderId) =>
-      (select(documentImages)..where((i) => i.folderId.equals(folderId))..orderBy([(t) => OrderingTerm(expression: t.sortOrder)])).get();
-  Future<int> countImagesInFolder(int folderId) =>
-      (select(documentImages)..where((i) => i.folderId.equals(folderId))).get().then((l) => l.length);
+      (select(documentImages)
+            ..where((i) => i.folderId.equals(folderId))
+            ..orderBy([(t) => OrderingTerm(expression: t.sortOrder)]))
+          .get();
+  Future<int> countImagesInFolder(int folderId) => (select(
+    documentImages,
+  )..where((i) => i.folderId.equals(folderId))).get().then((l) => l.length);
 
   /// Hearings in date range (inclusive); dates as ISO YYYY-MM-DD.
-  Future<List<Hearing>> getHearingsFromUntil(String fromIso, String toIso) async {
-    final all = await (select(hearings)
-          ..where((h) =>
-              h.hearingDate.isBiggerOrEqualValue(fromIso) &
-              h.hearingDate.isSmallerOrEqualValue(toIso)))
-        .get();
+  Future<List<Hearing>> getHearingsFromUntil(
+    String fromIso,
+    String toIso,
+  ) async {
+    final all =
+        await (select(hearings)..where(
+              (h) =>
+                  h.hearingDate.isBiggerOrEqualValue(fromIso) &
+                  h.hearingDate.isSmallerOrEqualValue(toIso),
+            ))
+            .get();
     return all;
   }
 
@@ -295,11 +429,13 @@ class AppDatabase extends _$AppDatabase {
     final today = DateTime.now();
     final todayStr =
         '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-    final list = await (select(hearings)
-          ..where((h) =>
-              h.hearingDate.isSmallerThanValue(todayStr) &
-              (h.outcome.isNull() | h.outcome.equals(''))))
-        .get();
+    final list =
+        await (select(hearings)..where(
+              (h) =>
+                  h.hearingDate.isSmallerThanValue(todayStr) &
+                  (h.outcome.isNull() | h.outcome.equals('')),
+            ))
+            .get();
     return list;
   }
 
@@ -307,12 +443,17 @@ class AppDatabase extends _$AppDatabase {
   Future<int> insertActivityLog(ActivityLogCompanion entry) =>
       into(activityLog).insert(entry);
   Future<List<ActivityLogData>> getRecentActivityLog({int limit = 30}) =>
-      (select(activityLog)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])..limit(limit)).get();
+      (select(activityLog)
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+            ..limit(limit))
+          .get();
 
   // Notification history
   Future<int> insertNotificationHistory(NotificationHistoryCompanion entry) =>
       into(notificationHistory).insert(entry);
-  Future<List<NotificationHistoryData>> getNotificationHistory({int limit = 50}) =>
+  Future<List<NotificationHistoryData>> getNotificationHistory({
+    int limit = 50,
+  }) =>
       (select(notificationHistory)
             ..orderBy([(t) => OrderingTerm.desc(t.triggeredAt)])
             ..limit(limit))

@@ -12,23 +12,27 @@ void main() {
   group('Case CRUD', () {
     test('insertCase returns valid id', () async {
       final db = AppDatabase.instance;
-      final id = await db.insertCase(CasesCompanion.insert(
-        title: 'Test Case',
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-      ));
+      final id = await db.insertCase(
+        CasesCompanion.insert(
+          title: 'Test Case',
+          createdAt: DateTime.now().toIso8601String(),
+          updatedAt: DateTime.now().toIso8601String(),
+        ),
+      );
       expect(id, greaterThan(0));
     });
 
     test('getCaseById returns inserted case', () async {
       final db = AppDatabase.instance;
-      final id = await db.insertCase(CasesCompanion.insert(
-        title: 'My Case',
-        caseType: const Value('Civil'),
-        status: const Value('Active'),
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-      ));
+      final id = await db.insertCase(
+        CasesCompanion.insert(
+          title: 'My Case',
+          caseType: const Value('Civil'),
+          status: const Value('Active'),
+          createdAt: DateTime.now().toIso8601String(),
+          updatedAt: DateTime.now().toIso8601String(),
+        ),
+      );
       final c = await db.getCaseById(id);
       expect(c, isNotNull);
       expect(c!.title, 'My Case');
@@ -38,11 +42,13 @@ void main() {
 
     test('updateCase modifies fields', () async {
       final db = AppDatabase.instance;
-      final id = await db.insertCase(CasesCompanion.insert(
-        title: 'Old Title',
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-      ));
+      final id = await db.insertCase(
+        CasesCompanion.insert(
+          title: 'Old Title',
+          createdAt: DateTime.now().toIso8601String(),
+          updatedAt: DateTime.now().toIso8601String(),
+        ),
+      );
       final c = await db.getCaseById(id);
       await db.updateCase(c!.copyWith(title: 'New Title', status: 'Closed'));
       final updated = await db.getCaseById(id);
@@ -52,11 +58,13 @@ void main() {
 
     test('deleteCase removes case', () async {
       final db = AppDatabase.instance;
-      final id = await db.insertCase(CasesCompanion.insert(
-        title: 'To Delete',
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-      ));
+      final id = await db.insertCase(
+        CasesCompanion.insert(
+          title: 'To Delete',
+          createdAt: DateTime.now().toIso8601String(),
+          updatedAt: DateTime.now().toIso8601String(),
+        ),
+      );
       final c = await db.getCaseById(id);
       expect(c, isNotNull);
       await db.deleteCase(c!);
@@ -65,15 +73,16 @@ void main() {
 
     test('deleteCase does not auto-delete hearings (no CASCADE)', () async {
       final db = AppDatabase.instance;
-      final caseId = await db.insertCase(CasesCompanion.insert(
-        title: 'No Cascade Test',
-        createdAt: DateTime.now().toIso8601String(),
-        updatedAt: DateTime.now().toIso8601String(),
-      ));
-      await db.insertHearing(HearingsCompanion.insert(
-        caseId: caseId,
-        hearingDate: '2026-05-01',
-      ));
+      final caseId = await db.insertCase(
+        CasesCompanion.insert(
+          title: 'No Cascade Test',
+          createdAt: DateTime.now().toIso8601String(),
+          updatedAt: DateTime.now().toIso8601String(),
+        ),
+      );
+      await db.insertHearing(
+        HearingsCompanion.insert(caseId: caseId, hearingDate: '2026-05-01'),
+      );
       expect((await db.getHearingsForCase(caseId)).length, 1);
       final c = await db.getCaseById(caseId);
       await db.deleteCase(c!);
@@ -85,27 +94,33 @@ void main() {
   group('getCasesFiltered', () {
     Future<void> seedCases(AppDatabase db) async {
       final now = DateTime.now().toIso8601String();
-      await db.insertCase(CasesCompanion.insert(
-        title: 'Civil Case Alpha',
-        caseType: const Value('Civil'),
-        status: const Value('Active'),
-        createdAt: now,
-        updatedAt: now,
-      ));
-      await db.insertCase(CasesCompanion.insert(
-        title: 'Criminal Case Beta',
-        caseType: const Value('Criminal'),
-        status: const Value('Active'),
-        createdAt: now,
-        updatedAt: now,
-      ));
-      await db.insertCase(CasesCompanion.insert(
-        title: 'Family Case Gamma',
-        caseType: const Value('Family'),
-        status: const Value('Closed'),
-        createdAt: now,
-        updatedAt: now,
-      ));
+      await db.insertCase(
+        CasesCompanion.insert(
+          title: 'Civil Case Alpha',
+          caseType: const Value('Civil'),
+          status: const Value('Active'),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await db.insertCase(
+        CasesCompanion.insert(
+          title: 'Criminal Case Beta',
+          caseType: const Value('Criminal'),
+          status: const Value('Active'),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await db.insertCase(
+        CasesCompanion.insert(
+          title: 'Family Case Gamma',
+          caseType: const Value('Family'),
+          status: const Value('Closed'),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
     }
 
     test('filter by search query (case-insensitive)', () async {

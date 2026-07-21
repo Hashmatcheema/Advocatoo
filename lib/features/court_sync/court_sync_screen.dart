@@ -61,8 +61,12 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
   }
 
   Future<void> _loadLastSyncTimes() async {
-    final lhc = await CourtSyncService.instance.getLastSyncTime(CourtSyncSource.lhc);
-    final dsj = await CourtSyncService.instance.getLastSyncTime(CourtSyncSource.dsjPunjab);
+    final lhc = await CourtSyncService.instance.getLastSyncTime(
+      CourtSyncSource.lhc,
+    );
+    final dsj = await CourtSyncService.instance.getLastSyncTime(
+      CourtSyncSource.dsjPunjab,
+    );
     if (mounted) {
       setState(() {
         _lhcLastSync = lhc;
@@ -72,17 +76,35 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
   }
 
   Future<void> _syncLhc() async {
-    if (_lawyerCnic.isEmpty) { _showNoCnicDialog(); return; }
+    if (_lawyerCnic.isEmpty) {
+      _showNoCnicDialog();
+      return;
+    }
     setState(() => _loadingLhc = true);
     final result = await CourtSyncService.instance.syncLhc(_lawyerCnic);
-    if (mounted) setState(() { _lhcResult = result; _loadingLhc = false; _lhcLastSync = DateTime.now(); });
+    if (mounted) {
+      setState(() {
+        _lhcResult = result;
+        _loadingLhc = false;
+        _lhcLastSync = DateTime.now();
+      });
+    }
   }
 
   Future<void> _syncDsj() async {
-    if (_lawyerCnic.isEmpty) { _showNoCnicDialog(); return; }
+    if (_lawyerCnic.isEmpty) {
+      _showNoCnicDialog();
+      return;
+    }
     setState(() => _loadingDsj = true);
     final result = await CourtSyncService.instance.syncDsj(cnic: _lawyerCnic);
-    if (mounted) setState(() { _dsjResult = result; _loadingDsj = false; _dsjLastSync = DateTime.now(); });
+    if (mounted) {
+      setState(() {
+        _dsjResult = result;
+        _loadingDsj = false;
+        _dsjLastSync = DateTime.now();
+      });
+    }
   }
 
   Future<void> _runSearch() async {
@@ -94,7 +116,10 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
       return;
     }
 
-    setState(() { _searching = true; _searchResult = null; });
+    setState(() {
+      _searching = true;
+      _searchResult = null;
+    });
 
     CourtSyncResult? lhcRes;
     CourtSyncResult? dsjRes;
@@ -106,33 +131,69 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
         case _SearchType.caseNumber:
           lhcRes = await CourtSyncService.instance.searchLhcByCaseNumber(query);
         case _SearchType.judgment:
-          lhcRes = await CourtSyncService.instance.searchLhcJudgments(keyword: query);
+          lhcRes = await CourtSyncService.instance.searchLhcJudgments(
+            keyword: query,
+          );
         case _SearchType.date:
           if (_lawyerCnic.isEmpty) {
-            lhcRes = const CourtSyncResult(success: false, hearings: [], errorMessage: 'CNIC required for date-based hearing search. Add it in Profile.');
+            lhcRes = const CourtSyncResult(
+              success: false,
+              hearings: [],
+              errorMessage:
+                  'CNIC required for date-based hearing search. Add it in Profile.',
+            );
           } else {
-            lhcRes = await CourtSyncService.instance.syncLhc(_lawyerCnic, date: query);
+            lhcRes = await CourtSyncService.instance.syncLhc(
+              _lawyerCnic,
+              date: query,
+            );
           }
         case _SearchType.firNumber:
-          lhcRes = const CourtSyncResult(success: false, hearings: [], errorMessage: 'FIR search is only available for DSJ Punjab courts.');
+          lhcRes = const CourtSyncResult(
+            success: false,
+            hearings: [],
+            errorMessage: 'FIR search is only available for DSJ Punjab courts.',
+          );
       }
     }
 
     if (_searchCourt == _SearchCourt.dsj || _searchCourt == _SearchCourt.both) {
       if (_lawyerCnic.isEmpty) {
-        dsjRes = const CourtSyncResult(success: false, hearings: [], errorMessage: 'CNIC required for DSJ Punjab search. Add it in Profile.');
+        dsjRes = const CourtSyncResult(
+          success: false,
+          hearings: [],
+          errorMessage:
+              'CNIC required for DSJ Punjab search. Add it in Profile.',
+        );
       } else {
         switch (_searchType) {
           case _SearchType.name:
-            dsjRes = await CourtSyncService.instance.searchDsjByCriteria(cnic: _lawyerCnic, partyName: query);
+            dsjRes = await CourtSyncService.instance.searchDsjByCriteria(
+              cnic: _lawyerCnic,
+              partyName: query,
+            );
           case _SearchType.caseNumber:
-            dsjRes = await CourtSyncService.instance.searchDsjByCriteria(cnic: _lawyerCnic, caseNumber: query);
+            dsjRes = await CourtSyncService.instance.searchDsjByCriteria(
+              cnic: _lawyerCnic,
+              caseNumber: query,
+            );
           case _SearchType.firNumber:
-            dsjRes = await CourtSyncService.instance.searchDsjByCriteria(cnic: _lawyerCnic, firNo: query);
+            dsjRes = await CourtSyncService.instance.searchDsjByCriteria(
+              cnic: _lawyerCnic,
+              firNo: query,
+            );
           case _SearchType.date:
-            dsjRes = await CourtSyncService.instance.syncDsj(cnic: _lawyerCnic, date: query);
+            dsjRes = await CourtSyncService.instance.syncDsj(
+              cnic: _lawyerCnic,
+              date: query,
+            );
           case _SearchType.judgment:
-            dsjRes = const CourtSyncResult(success: false, hearings: [], errorMessage: 'Judgment search is currently available for LHC only.');
+            dsjRes = const CourtSyncResult(
+              success: false,
+              hearings: [],
+              errorMessage:
+                  'Judgment search is currently available for LHC only.',
+            );
         }
       }
     }
@@ -146,7 +207,12 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
           ? 'LHC: ${lhcRes.errorMessage}\nDSJ: ${dsjRes.errorMessage}'
           : null;
       setState(() {
-        _searchResult = CourtSyncResult(success: success, hearings: merged, errorMessage: err, syncedAt: DateTime.now());
+        _searchResult = CourtSyncResult(
+          success: success,
+          hearings: merged,
+          errorMessage: err,
+          syncedAt: DateTime.now(),
+        );
         _searching = false;
         _searchLabel = _buildSearchLabel(query);
       });
@@ -161,8 +227,11 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
   }
 
   String _buildSearchLabel(String query) {
-    final courtLabel = _searchCourt == _SearchCourt.lhc ? 'LHC'
-        : _searchCourt == _SearchCourt.dsj ? 'DSJ Punjab' : 'All Courts';
+    final courtLabel = _searchCourt == _SearchCourt.lhc
+        ? 'LHC'
+        : _searchCourt == _SearchCourt.dsj
+        ? 'DSJ Punjab'
+        : 'All Courts';
     final typeLabel = _searchTypeName(_searchType);
     return '$courtLabel › $typeLabel${query.isNotEmpty ? ': "$query"' : ''}';
   }
@@ -176,7 +245,10 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
           'Add your CNIC in Profile settings so the app can search court records on your behalf.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
         ],
       ),
     );
@@ -193,7 +265,10 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
           controller: _tabController,
           tabs: const [
             Tab(icon: Icon(Icons.gavel, size: 18), text: 'LHC'),
-            Tab(icon: Icon(Icons.account_balance, size: 18), text: 'DSJ Punjab'),
+            Tab(
+              icon: Icon(Icons.account_balance, size: 18),
+              text: 'DSJ Punjab',
+            ),
             Tab(icon: Icon(Icons.search, size: 18), text: 'Search'),
           ],
         ),
@@ -203,7 +278,8 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
         children: [
           _MyHearingsTab(
             sourceName: 'Lahore High Court',
-            description: 'Searches data.lhc.gov.pk for your upcoming hearings using your CNIC.',
+            description:
+                'Searches data.lhc.gov.pk for your upcoming hearings using your CNIC.',
             cnic: _lawyerCnic,
             loading: _loadingLhc,
             result: _lhcResult,
@@ -213,7 +289,8 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
           ),
           _MyHearingsTab(
             sourceName: 'DSJ Punjab',
-            description: 'Fetches your cause list from the District Sessions Judge Punjab API.',
+            description:
+                'Fetches your cause list from the District Sessions Judge Punjab API.',
             cnic: _lawyerCnic,
             loading: _loadingDsj,
             result: _dsjResult,
@@ -229,8 +306,14 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
             searching: _searching,
             result: _searchResult,
             searchLabel: _searchLabel,
-            onCourtChanged: (c) => setState(() { _searchCourt = c; _searchResult = null; }),
-            onTypeChanged: (t) => setState(() { _searchType = t; _searchResult = null; }),
+            onCourtChanged: (c) => setState(() {
+              _searchCourt = c;
+              _searchResult = null;
+            }),
+            onTypeChanged: (t) => setState(() {
+              _searchType = t;
+              _searchResult = null;
+            }),
             onSearch: _runSearch,
             onNavigateToProfile: _navigateToProfile,
           ),
@@ -277,9 +360,19 @@ class _MyHearingsTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(sourceName, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  sourceName,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(description, style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                Text(
+                  description,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 if (cnic.isEmpty)
                   _NoCnicBanner(onTap: onNavigateToProfile)
@@ -290,7 +383,9 @@ class _MyHearingsTab extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         'CNIC: ${_formatCnic(cnic)}',
-                        style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -298,7 +393,9 @@ class _MyHearingsTab extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Last synced: ${DateFormat('dd MMM yyyy, hh:mm a').format(lastSync!)}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -307,7 +404,11 @@ class _MyHearingsTab extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: loading ? null : onSync,
                     icon: loading
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.sync),
                     label: Text(loading ? 'Fetching…' : 'Sync My Hearings'),
                   ),
@@ -325,7 +426,9 @@ class _MyHearingsTab extends StatelessWidget {
           else ...[
             Text(
               '${result!.hearings.length} hearing${result!.hearings.length == 1 ? '' : 's'} found',
-              style: theme.textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             ...result!.hearings.asMap().entries.map(
@@ -335,7 +438,8 @@ class _MyHearingsTab extends StatelessWidget {
         ] else
           _PlaceholderCard(
             icon: Icons.sync_outlined,
-            message: 'Tap "Sync My Hearings" to fetch your upcoming cases from $sourceName.',
+            message:
+                'Tap "Sync My Hearings" to fetch your upcoming cases from $sourceName.',
           ),
       ],
     );
@@ -388,7 +492,12 @@ class _SearchTab extends StatelessWidget {
       padding: const EdgeInsets.all(AppConstants.screenPadding),
       children: [
         // ── Court selector ────────────────────────────────────────────────
-        Text('Search court', style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+        Text(
+          'Search court',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: cs.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 6),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -410,7 +519,12 @@ class _SearchTab extends StatelessWidget {
         const SizedBox(height: 14),
 
         // ── Search type selector ──────────────────────────────────────────
-        Text('Search by', style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+        Text(
+          'Search by',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: cs.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 6),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -443,13 +557,19 @@ class _SearchTab extends StatelessWidget {
             suffixIcon: searching
                 ? const Padding(
                     padding: EdgeInsets.all(12),
-                    child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   )
                 : null,
           ),
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => onSearch(),
-          keyboardType: selectedType == _SearchType.date ? TextInputType.datetime : TextInputType.text,
+          keyboardType: selectedType == _SearchType.date
+              ? TextInputType.datetime
+              : TextInputType.text,
         ),
 
         const SizedBox(height: 10),
@@ -476,7 +596,12 @@ class _SearchTab extends StatelessWidget {
           if (searchLabel != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(searchLabel!, style: theme.textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+              child: Text(
+                searchLabel!,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
             ),
           if (!result!.success)
             _ErrorCard(message: result!.errorMessage ?? 'Unknown error')
@@ -485,7 +610,9 @@ class _SearchTab extends StatelessWidget {
           else ...[
             Text(
               '${result!.hearings.length} result${result!.hearings.length == 1 ? '' : 's'}',
-              style: theme.textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             ...result!.hearings.asMap().entries.map(
@@ -493,74 +620,113 @@ class _SearchTab extends StatelessWidget {
             ),
           ],
         ] else
-          _SearchSuggestionsCard(selectedType: selectedType, selectedCourt: selectedCourt),
+          _SearchSuggestionsCard(
+            selectedType: selectedType,
+            selectedCourt: selectedCourt,
+          ),
       ],
     );
   }
 
   String _courtLabel(_SearchCourt c) {
     switch (c) {
-      case _SearchCourt.lhc: return 'LHC';
-      case _SearchCourt.dsj: return 'DSJ Punjab';
-      case _SearchCourt.both: return 'All Courts';
+      case _SearchCourt.lhc:
+        return 'LHC';
+      case _SearchCourt.dsj:
+        return 'DSJ Punjab';
+      case _SearchCourt.both:
+        return 'All Courts';
     }
   }
 
   List<_SearchType> _availableTypes(_SearchCourt court) {
     if (court == _SearchCourt.dsj) {
-      return [_SearchType.name, _SearchType.caseNumber, _SearchType.firNumber, _SearchType.date];
+      return [
+        _SearchType.name,
+        _SearchType.caseNumber,
+        _SearchType.firNumber,
+        _SearchType.date,
+      ];
     }
     if (court == _SearchCourt.lhc) {
-      return [_SearchType.name, _SearchType.caseNumber, _SearchType.date, _SearchType.judgment];
+      return [
+        _SearchType.name,
+        _SearchType.caseNumber,
+        _SearchType.date,
+        _SearchType.judgment,
+      ];
     }
     return [_SearchType.name, _SearchType.caseNumber, _SearchType.date];
   }
 
   String _inputLabel(_SearchType t) {
     switch (t) {
-      case _SearchType.name: return 'Party / Lawyer name';
-      case _SearchType.caseNumber: return 'Case number';
-      case _SearchType.date: return 'Date (YYYY-MM-DD)';
-      case _SearchType.firNumber: return 'FIR number';
-      case _SearchType.judgment: return 'Keyword / Case number';
+      case _SearchType.name:
+        return 'Party / Lawyer name';
+      case _SearchType.caseNumber:
+        return 'Case number';
+      case _SearchType.date:
+        return 'Date (YYYY-MM-DD)';
+      case _SearchType.firNumber:
+        return 'FIR number';
+      case _SearchType.judgment:
+        return 'Keyword / Case number';
     }
   }
 
   String _inputHint(_SearchType t) {
     switch (t) {
-      case _SearchType.name: return 'e.g. Tahir, Ali Khan, M/s. XYZ';
-      case _SearchType.caseNumber: return 'e.g. W.P. 1234/2024 or 2024-001';
-      case _SearchType.date: return '2026-06-15';
-      case _SearchType.firNumber: return 'e.g. 45/2023';
-      case _SearchType.judgment: return 'e.g. contract dispute or W.P. 1234/2024';
+      case _SearchType.name:
+        return 'e.g. Tahir, Ali Khan, M/s. XYZ';
+      case _SearchType.caseNumber:
+        return 'e.g. W.P. 1234/2024 or 2024-001';
+      case _SearchType.date:
+        return '2026-06-15';
+      case _SearchType.firNumber:
+        return 'e.g. 45/2023';
+      case _SearchType.judgment:
+        return 'e.g. contract dispute or W.P. 1234/2024';
     }
   }
 }
 
 String _searchTypeName(_SearchType t) {
   switch (t) {
-    case _SearchType.name: return 'Name';
-    case _SearchType.caseNumber: return 'Case No';
-    case _SearchType.date: return 'Date';
-    case _SearchType.firNumber: return 'FIR No';
-    case _SearchType.judgment: return 'Judgment';
+    case _SearchType.name:
+      return 'Name';
+    case _SearchType.caseNumber:
+      return 'Case No';
+    case _SearchType.date:
+      return 'Date';
+    case _SearchType.firNumber:
+      return 'FIR No';
+    case _SearchType.judgment:
+      return 'Judgment';
   }
 }
 
 IconData _searchTypeIcon(_SearchType t) {
   switch (t) {
-    case _SearchType.name: return Icons.person_search_outlined;
-    case _SearchType.caseNumber: return Icons.tag;
-    case _SearchType.date: return Icons.calendar_today_outlined;
-    case _SearchType.firNumber: return Icons.local_police_outlined;
-    case _SearchType.judgment: return Icons.description_outlined;
+    case _SearchType.name:
+      return Icons.person_search_outlined;
+    case _SearchType.caseNumber:
+      return Icons.tag;
+    case _SearchType.date:
+      return Icons.calendar_today_outlined;
+    case _SearchType.firNumber:
+      return Icons.local_police_outlined;
+    case _SearchType.judgment:
+      return Icons.description_outlined;
   }
 }
 
 // ─── Search Suggestions card ─────────────────────────────────────────────────
 
 class _SearchSuggestionsCard extends StatelessWidget {
-  const _SearchSuggestionsCard({required this.selectedType, required this.selectedCourt});
+  const _SearchSuggestionsCard({
+    required this.selectedType,
+    required this.selectedCourt,
+  });
   final _SearchType selectedType;
   final _SearchCourt selectedCourt;
 
@@ -582,21 +748,35 @@ class _SearchSuggestionsCard extends StatelessWidget {
               children: [
                 Icon(Icons.lightbulb_outline, size: 18, color: cs.tertiary),
                 const SizedBox(width: 8),
-                Text('What you can search', style: theme.textTheme.titleSmall?.copyWith(color: cs.onSurface)),
+                Text(
+                  'What you can search',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: cs.onSurface,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
-            ...scenarios.map((s) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.arrow_right, size: 16, color: cs.primary),
-                  const SizedBox(width: 4),
-                  Expanded(child: Text(s, style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant))),
-                ],
+            ...scenarios.map(
+              (s) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.arrow_right, size: 16, color: cs.primary),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        s,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            )),
+            ),
           ],
         ),
       ),
@@ -651,7 +831,11 @@ class _NoCnicBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, size: 16, color: cs.onErrorContainer),
+            Icon(
+              Icons.warning_amber_rounded,
+              size: 16,
+              color: cs.onErrorContainer,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -682,7 +866,11 @@ class _PlaceholderCard extends StatelessWidget {
           children: [
             Icon(icon, size: 48, color: cs.onSurfaceVariant),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
           ],
         ),
       ),
@@ -729,7 +917,10 @@ class _ErrorCard extends StatelessWidget {
             Icon(Icons.error_outline, color: cs.onErrorContainer),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(message, style: TextStyle(color: cs.onErrorContainer)),
+              child: Text(
+                message,
+                style: TextStyle(color: cs.onErrorContainer),
+              ),
             ),
           ],
         ),
@@ -751,117 +942,180 @@ class _HearingCard extends StatelessWidget {
     final isJudgment = hearing.judgmentDate != null;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: cs.primaryContainer,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    hearing.sourceLabel,
-                    style: TextStyle(fontSize: 10, color: cs.onPrimaryContainer, fontWeight: FontWeight.bold),
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cs.primaryContainer,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        hearing.sourceLabel,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: cs.onPrimaryContainer,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (isJudgment) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.secondaryContainer,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'JUDGMENT',
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: cs.onSecondaryContainer,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        hearing.caseTitle,
+                        style: theme.textTheme.titleSmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-                if (isJudgment) ...[
-                  const SizedBox(width: 6),
+
+                const SizedBox(height: 8),
+
+                if (hasDate && !isJudgment)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cs.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.calendar_today,
+                          size: 12,
+                          color: cs.onTertiaryContainer,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Next: ${_formatDate(hearing.nextHearingDate!)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: cs.onTertiaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (hearing.nextHearingPurpose != null) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            '• ${hearing.nextHearingPurpose}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: cs.onTertiaryContainer,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                if (isJudgment && hearing.judgmentDate != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: cs.secondaryContainer,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text('JUDGMENT', style: TextStyle(fontSize: 9, color: cs.onSecondaryContainer, fontWeight: FontWeight.bold)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.description_outlined,
+                          size: 12,
+                          color: cs.onSecondaryContainer,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Decided: ${_formatDate(hearing.judgmentDate!)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: cs.onSecondaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    hearing.caseTitle,
-                    style: theme.textTheme.titleSmall,
+
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
+                  children: [
+                    if (hearing.caseNumber != null)
+                      _MetaChip(label: 'Case # ${hearing.caseNumber}'),
+                    if (hearing.courtName != null)
+                      _MetaChip(label: hearing.courtName!),
+                    if (hearing.judgeName != null)
+                      _MetaChip(label: hearing.judgeName!),
+                    if (hearing.firNumber != null)
+                      _MetaChip(label: 'FIR: ${hearing.firNumber}'),
+                    if (hearing.policeStation != null)
+                      _MetaChip(label: hearing.policeStation!),
+                    if (hearing.partyName != null)
+                      _MetaChip(label: hearing.partyName!),
+                    if (hearing.lawyerName != null)
+                      _MetaChip(label: 'Adv. ${hearing.lawyerName}'),
+                  ],
+                ),
+
+                if (hearing.lastOutcome != null &&
+                    hearing.lastOutcome!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Last stage: ${hearing.lastOutcome}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                ),
+                ],
               ],
             ),
-
-            const SizedBox(height: 8),
-
-            if (hasDate && !isJudgment)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: cs.tertiaryContainer,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.calendar_today, size: 12, color: cs.onTertiaryContainer),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Next: ${_formatDate(hearing.nextHearingDate!)}',
-                      style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer, fontWeight: FontWeight.w600),
-                    ),
-                    if (hearing.nextHearingPurpose != null) ...[
-                      const SizedBox(width: 6),
-                      Text('• ${hearing.nextHearingPurpose}', style: TextStyle(fontSize: 11, color: cs.onTertiaryContainer)),
-                    ],
-                  ],
-                ),
-              ),
-
-            if (isJudgment && hearing.judgmentDate != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: BorderRadius.circular(6)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.description_outlined, size: 12, color: cs.onSecondaryContainer),
-                    const SizedBox(width: 4),
-                    Text('Decided: ${_formatDate(hearing.judgmentDate!)}',
-                      style: TextStyle(fontSize: 12, color: cs.onSecondaryContainer, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 2,
-              children: [
-                if (hearing.caseNumber != null) _MetaChip(label: 'Case # ${hearing.caseNumber}'),
-                if (hearing.courtName != null) _MetaChip(label: hearing.courtName!),
-                if (hearing.judgeName != null) _MetaChip(label: hearing.judgeName!),
-                if (hearing.firNumber != null) _MetaChip(label: 'FIR: ${hearing.firNumber}'),
-                if (hearing.policeStation != null) _MetaChip(label: hearing.policeStation!),
-                if (hearing.partyName != null) _MetaChip(label: hearing.partyName!),
-                if (hearing.lawyerName != null) _MetaChip(label: 'Adv. ${hearing.lawyerName}'),
-              ],
-            ),
-
-            if (hearing.lastOutcome != null && hearing.lastOutcome!.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Last stage: ${hearing.lastOutcome}',
-                style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ],
-        ),
-      ),
-    ).animate(delay: Duration(milliseconds: 60 * index)).slideY(begin: 0.1, end: 0).fadeIn();
+          ),
+        )
+        .animate(delay: Duration(milliseconds: 60 * index))
+        .slideY(begin: 0.1, end: 0)
+        .fadeIn();
   }
 
   String _formatDate(String iso) {
@@ -883,8 +1137,14 @@ class _MetaChip extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: BorderRadius.circular(4)),
-      child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+      ),
     );
   }
 }

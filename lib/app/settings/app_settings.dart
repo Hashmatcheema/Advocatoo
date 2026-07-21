@@ -17,6 +17,7 @@ class AppSettings {
     this.dateFormat = AppConstants.dateFormatPattern,
     this.use24hTime = false,
     this.appLockEnabled = false,
+    this.useDynamicColor = false,
   });
 
   final ThemeMode themeMode;
@@ -29,9 +30,14 @@ class AppSettings {
   final bool use24hTime;
   final bool appLockEnabled;
 
+  /// When true, the app adopts the device's Material You / wallpaper colours.
+  /// Default false so the Advocato navy/gold brand identity is used.
+  final bool useDynamicColor;
+
   /// The time format pattern derived from [use24hTime].
-  String get timeFormatPattern =>
-      use24hTime ? AppConstants.timeFormat24hPattern : AppConstants.timeFormat12hPattern;
+  String get timeFormatPattern => use24hTime
+      ? AppConstants.timeFormat24hPattern
+      : AppConstants.timeFormat12hPattern;
 
   AppSettings copyWith({
     ThemeMode? themeMode,
@@ -43,6 +49,7 @@ class AppSettings {
     String? dateFormat,
     bool? use24hTime,
     bool? appLockEnabled,
+    bool? useDynamicColor,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -54,6 +61,7 @@ class AppSettings {
       dateFormat: dateFormat ?? this.dateFormat,
       use24hTime: use24hTime ?? this.use24hTime,
       appLockEnabled: appLockEnabled ?? this.appLockEnabled,
+      useDynamicColor: useDynamicColor ?? this.useDynamicColor,
     );
   }
 }
@@ -63,7 +71,11 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
   @override
   AppSettings build() => const AppSettings();
 
-  void setFromSplash(ThemeMode themeMode, bool largeText, bool remindersEnabled) {
+  void setFromSplash(
+    ThemeMode themeMode,
+    bool largeText,
+    bool remindersEnabled,
+  ) {
     state = state.copyWith(
       themeMode: themeMode,
       largeText: largeText,
@@ -81,6 +93,7 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
     final dateFmt = await ts.getDateFormat();
     final use24h = await ts.getUse24hTime();
     final appLock = await ts.getAppLockEnabled();
+    final dynamicColor = await ts.getUseDynamicColor();
     state = state.copyWith(
       reminderHour: hour,
       reminderMinute: minute,
@@ -88,6 +101,7 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
       dateFormat: dateFmt,
       use24hTime: use24h,
       appLockEnabled: appLock,
+      useDynamicColor: dynamicColor,
     );
   }
 
@@ -164,7 +178,13 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
     await ThemeService.instance.setAppLockEnabled(enabled);
     state = state.copyWith(appLockEnabled: enabled);
   }
+
+  Future<void> setUseDynamicColor(bool enabled) async {
+    await ThemeService.instance.setUseDynamicColor(enabled);
+    state = state.copyWith(useDynamicColor: enabled);
+  }
 }
 
-final appSettingsProvider =
-    NotifierProvider<AppSettingsNotifier, AppSettings>(AppSettingsNotifier.new);
+final appSettingsProvider = NotifierProvider<AppSettingsNotifier, AppSettings>(
+  AppSettingsNotifier.new,
+);

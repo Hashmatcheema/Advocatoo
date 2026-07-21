@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 
-/// Month view with per-day badge counts; tap to select date and show hearings.
 class HearingsCalendar extends StatefulWidget {
   const HearingsCalendar({
     super.key,
@@ -28,6 +27,7 @@ class _HearingsCalendarState extends State<HearingsCalendar> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return TableCalendar<void>(
       firstDay: DateTime.utc(2020, 1, 1),
       lastDay: DateTime.utc(2035, 12, 31),
@@ -40,6 +40,27 @@ class _HearingsCalendarState extends State<HearingsCalendar> {
         widget.onDaySelected?.call(selected, focused);
       },
       onPageChanged: (focused) => setState(() => _focusedDay = focused),
+      calendarStyle: CalendarStyle(
+        selectedDecoration: BoxDecoration(
+          color: colorScheme.primary,
+          shape: BoxShape.circle,
+        ),
+        todayDecoration: BoxDecoration(
+          color: colorScheme.primaryContainer,
+          shape: BoxShape.circle,
+        ),
+        markerDecoration: BoxDecoration(
+          color: colorScheme.secondary,
+          shape: BoxShape.circle,
+        ),
+      ),
+      headerStyle: HeaderStyle(
+        formatButtonVisible: false,
+        titleCentered: true,
+        titleTextStyle:
+            (Theme.of(context).textTheme.titleMedium ?? const TextStyle())
+                .copyWith(fontWeight: FontWeight.w600),
+      ),
       calendarBuilders: CalendarBuilders(
         markerBuilder: (context, day, events) {
           final count = _countForDay(day);
@@ -47,16 +68,18 @@ class _HearingsCalendarState extends State<HearingsCalendar> {
           return Align(
             alignment: Alignment.bottomRight,
             child: Container(
+              margin: const EdgeInsets.only(right: 4, bottom: 4),
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.primary,
+                color: colorScheme.secondary,
               ),
               child: Text(
                 '$count',
                 style: TextStyle(
                   fontSize: 10,
-                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSecondary,
                 ),
               ),
             ),

@@ -20,6 +20,7 @@ pluginManagement {
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "8.11.1" apply false
+    // Version declaration for Flutter's built-in Kotlin support.
     id("org.jetbrains.kotlin.android") version "2.2.20" apply false
 }
 
