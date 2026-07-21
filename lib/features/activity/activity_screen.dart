@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 
 import '../../database/app_database.dart';
 import '../../services/court_sync_service.dart';
-import '../../services/profile_service.dart';
 import '../../utils/constants.dart';
+import '../court_sync/court_sync_screen.dart';
 import '../hearings/hearings_screen.dart';
 
 enum _SelectedCourt { lhc, dsj, all }
@@ -28,11 +28,8 @@ class _ActivityScreenState extends State<ActivityScreen>
   List<ActivityLogData> _recentActivity = [];
   List<Hearing> _upcomingHearings = [];
   Map<int, String> _caseTitles = {};
-  String _lawyerCnic = '';
   DateTime? _lhcLastSync;
   DateTime? _dsjLastSync;
-  bool _syncingLhc = false;
-  bool _syncingDsj = false;
   int _totalCases = 0;
 
   @override
@@ -50,7 +47,6 @@ class _ActivityScreenState extends State<ActivityScreen>
 
   Future<void> _load() async {
     final db = AppDatabase.instance;
-    final profile = await ProfileService.instance.getProfile();
 
     final activity = await db.getRecentActivityLog(limit: 50);
     final upcoming = await db.getUpcomingHearings();
@@ -75,7 +71,6 @@ class _ActivityScreenState extends State<ActivityScreen>
         _recentActivity = activity;
         _upcomingHearings = upcoming;
         _caseTitles = titles;
-        _lawyerCnic = profile.cnic;
         _lhcLastSync = lhcSync;
         _dsjLastSync = dsjSync;
         _totalCases = allCases.length;
@@ -84,58 +79,13 @@ class _ActivityScreenState extends State<ActivityScreen>
     }
   }
 
-  Future<void> _syncLhc() async {
-    if (_lawyerCnic.isEmpty) {
-      _showNoCnicDialog();
-      return;
-    }
-    setState(() => _syncingLhc = true);
-    await CourtSyncService.instance.syncLhc(_lawyerCnic);
-    final sync = await CourtSyncService.instance.getLastSyncTime(
-      CourtSyncSource.lhc,
+  /// Court sync now needs a district/court (DSJ) or bench/party (LHC), so the
+  /// dashboard cards open the full Court Sync screen and refresh on return.
+  Future<void> _openCourtSync() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const CourtSyncScreen()),
     );
-    if (mounted) {
-      setState(() {
-        _lhcLastSync = sync;
-        _syncingLhc = false;
-      });
-    }
-  }
-
-  Future<void> _syncDsj() async {
-    if (_lawyerCnic.isEmpty) {
-      _showNoCnicDialog();
-      return;
-    }
-    setState(() => _syncingDsj = true);
-    await CourtSyncService.instance.syncDsj(cnic: _lawyerCnic);
-    final sync = await CourtSyncService.instance.getLastSyncTime(
-      CourtSyncSource.dsjPunjab,
-    );
-    if (mounted) {
-      setState(() {
-        _dsjLastSync = sync;
-        _syncingDsj = false;
-      });
-    }
-  }
-
-  void _showNoCnicDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('CNIC Required'),
-        content: const Text(
-          'Add your CNIC in Profile settings to sync court records.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+    if (mounted) _load();
   }
 
   List<ActivityLogData> get _filteredActivity {
@@ -239,24 +189,28 @@ class _ActivityScreenState extends State<ActivityScreen>
           const SizedBox(height: 8),
           _syncCard(
             cs,
-            icon: Icons.gavel,
-            title: 'Lahore High Court',
-            subtitle: 'data.lhc.gov.pk',
-            lastSync: _lhcLastSync,
-            syncing: _syncingLhc,
-            onSync: _syncLhc,
-            color: cs.primary,
+            icon: Icons.account_balance,
+            title: 'District Judiciary Punjab',
+            subtitle: _dsjLastSync != null
+                ? 'Last synced ${DateFormat('dd MMM, hh:mm a').format(_dsjLastSync!)}'
+                : 'Pull your court’s cases',
+            lastSync: _dsjLastSync,
+            syncing: false,
+            onSync: _openCourtSync,
+            color: cs.tertiary,
           ),
           const SizedBox(height: 8),
           _syncCard(
             cs,
-            icon: Icons.account_balance,
-            title: 'DSJ Punjab',
-            subtitle: 'dsj.punjab.gov.pk',
-            lastSync: _dsjLastSync,
-            syncing: _syncingDsj,
-            onSync: _syncDsj,
-            color: cs.tertiary,
+            icon: Icons.gavel,
+            title: 'Lahore High Court',
+            subtitle: _lhcLastSync != null
+                ? 'Last synced ${DateFormat('dd MMM, hh:mm a').format(_lhcLastSync!)}'
+                : 'Search by party or case number',
+            lastSync: _lhcLastSync,
+            syncing: false,
+            onSync: _openCourtSync,
+            color: cs.primary,
           ),
           const SizedBox(height: 16),
           Padding(

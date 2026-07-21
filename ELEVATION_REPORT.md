@@ -56,6 +56,11 @@ These are not criticisms — they're the difference between "works on my 12 test
 
 **Phase 2 additions (July 2026):** court-sync results are now persisted (`synced_hearings`) with date-change diff detection and "court moved your hearing" notifications; sync results can create or link to local cases (auto-creating the hearing with reminders); every sync attempt is logged (`sync_logs`) with friendly error messages, retry/backoff, and a visible history; stale data auto-syncs on launch (12h, toggleable); post-hearing capture is atomic (outcome templates + schedule-next-hearing in one save, with cross-case double-booking warnings); dashboard has a Today view with quick outcome recording; reminder permissions are surfaced as a health check with inexact-alarm fallback; case deletion now explicitly cascades (runtime FK enforcement was silently off).
 
+**Phase 2b — court sync made real & verified (July 2026):** the sync had never actually worked because the DSJ `app_key` in the code was wrong (`loot8154clouddry` → server returns "Invalid App Key"). Reverse-engineered the real contracts from the decompiled APKs (jadx) and verified them live against the government servers:
+- **DSJ Punjab** (`dsj.punjab.gov.pk/api/processserver`): correct `app_key = KqlKcWIu6pYecme464zSCzVajNTV4dzWpHnPXGsbJvM=`. Uses the `syn` endpoint for the district/court/category catalogue, then `search` (by district+court / case no / FIR) and `cause_list` — all without login. Lawyer picks their district + court and pulls every case with next-hearing dates. Verified: returns 50 real cases for Lahore court 1.
+- **LHC** (`data.lhc.gov.pk/dynamic/case_status_result.php`): the site's own AJAX endpoint, searched by bench + party name / case number, no captcha. Verified: returns real cases for a party-name search.
+- Response parsers rewritten to the real field names (`case_title_eng`, `case_next_hiring_date`, `firno`, etc.) — the old parser field names were also all wrong. CNIC-based "my hearings" was removed (DSJ needs a portal-registered CNIC; LHC has no such endpoint). Court Sync screen rebuilt with district/court and bench pickers.
+
 ### 1.4 The "Apple gap" — why it's a good app, not yet a *magical* one
 
 Apple‑grade isn't more animations. It's:

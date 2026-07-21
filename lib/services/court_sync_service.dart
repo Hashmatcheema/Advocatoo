@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
-import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as html_parser;
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../database/app_database.dart';
@@ -123,26 +123,77 @@ class CourtSyncResult {
   final int changedCount;
 }
 
+/// DSJ metadata from the `syn` endpoint (districts, their courts, categories).
+class DsjDistrict {
+  const DsjDistrict(this.id, this.name);
+  final int id;
+  final String name;
+}
+
+class DsjCourt {
+  const DsjCourt(this.id, this.districtId, this.judgeName);
+  final int id;
+  final int districtId;
+  final String judgeName;
+}
+
+class DsjCategory {
+  const DsjCategory(this.id, this.name, this.jurisdiction);
+  final int id;
+  final String name;
+  final String jurisdiction;
+}
+
+class DsjMetadata {
+  const DsjMetadata({
+    required this.districts,
+    required this.courts,
+    required this.categories,
+  });
+  final List<DsjDistrict> districts;
+  final List<DsjCourt> courts;
+  final List<DsjCategory> categories;
+
+  List<DsjCourt> courtsIn(int districtId) =>
+      courts.where((c) => c.districtId == districtId).toList();
+}
+
 // ─── Service ────────────────────────────────────────────────────────────────
 
-// DSJ Punjab API — extracted from APK native library via jadx
-// Base: https://dsj.punjab.gov.pk/api/processserver/
-// Keys extracted from libnative-lib.so
+// DSJ Punjab mobile API. Base + keys recovered from libnative-lib.so (jadx) and
+// verified live: the request keys go in the POST body. The app_key is the
+// base64-looking value — NOT the `loot8154clouddry` string, which the server
+// rejects with "Invalid App Key".
 class _DsjConfig {
   static const baseUrl = 'https://dsj.punjab.gov.pk/api/processserver/';
   static const secKey =
       '8c#oawSLPSyH4&CzQC1SC@uE3bO2lW6!f4hSSYIK8TO\$sflmyYXIMJqkMd4R';
-  static const appKey = 'loot8154clouddry';
+  static const appKey = 'KqlKcWIu6pYecme464zSCzVajNTV4dzWpHnPXGsbJvM=';
   static const appVersion = '1.0.11';
   static const deviceType = 'android';
+
+  static Map<String, String> baseParams() => {
+    'sec_key': secKey,
+    'app_key': appKey,
+    'APP_VERSION_NO': appVersion,
+    'user_device_type': deviceType,
+  };
 }
 
-// LHC — public HTML endpoints (confirmed via jadx + web research)
+// LHC — the public site's own AJAX endpoint (data.lhc.gov.pk). No captcha/CSRF
+// for this GET; the LHC app itself is only a WebView wrapper.
 class _LhcConfig {
   static const dataBaseUrl = 'https://data.lhc.gov.pk/';
-  static const lastHearingStatusPath = 'case_management/last_hearing_status';
-  static const searchListPath = 'case_management/search_list';
-  static const judgmentPath = 'case_management/judgement';
+  static const resultPath = 'dynamic/case_status_result.php';
+  static const formPath = 'case_management/last_hearing_status';
+
+  /// LHC bench ids as used by the site's bench <select>.
+  static const benches = <int, String>{
+    1: 'Principal Seat, Lahore',
+    2: 'Rawalpindi Bench',
+    3: 'Multan Bench',
+    4: 'Bahawalpur Bench',
+  };
 }
 
 class CourtSyncService {
@@ -151,55 +202,343 @@ class CourtSyncService {
 
   final _client = http.Client();
 
-  // Cached DSJ session — avoids re-login on each search
-  String? _dsjUserId;
-  String? _dsjUserToken;
-  String? _dsjLoggedInCnic;
+  DsjMetadata? _dsjMeta;
 
-  // ── LHC sync (My Hearings by CNIC) ──────────────────────────────────────
+  // ── DSJ metadata (syn) ────────────────────────────────────────────────────
 
-  Future<CourtSyncResult> syncLhc(String lawyerCnic, {String? date}) async {
-    final cnic = lawyerCnic.replaceAll('-', '').trim();
-    if (cnic.isEmpty) {
+  /// Districts / courts / categories from `syn`, cached for the session.
+  /// Powers the district → court pickers so a lawyer can pull every case in
+  /// their court. Returns null on failure (caller shows a retry).
+  Future<DsjMetadata?> getDsjMetadata({bool forceRefresh = false}) async {
+    if (_dsjMeta != null && !forceRefresh) return _dsjMeta;
+    try {
+      final resp = await _postWithRetry(
+        Uri.parse('${_DsjConfig.baseUrl}syn'),
+        headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: _DsjConfig.baseParams(),
+      );
+      if (_responseProblem(resp) != null) return null;
+      final json = jsonDecode(resp.body) as Map<String, dynamic>;
+      final data = json['data'] as Map<String, dynamic>?;
+      if (data == null) return null;
+
+      final districts = <DsjDistrict>[];
+      for (final d in (data['district'] as List? ?? [])) {
+        final m = d as Map<String, dynamic>;
+        final id = _asInt(m['districtId']);
+        if (id != null) {
+          districts.add(DsjDistrict(id, m['districtName']?.toString() ?? '—'));
+        }
+      }
+      districts.sort((a, b) => a.name.compareTo(b.name));
+
+      final courts = <DsjCourt>[];
+      for (final c in (data['courts'] as List? ?? [])) {
+        final m = c as Map<String, dynamic>;
+        final id = _asInt(m['court_id']);
+        final did = _asInt(m['district_id']);
+        if (id != null && did != null) {
+          courts.add(DsjCourt(id, did, m['judge_name']?.toString() ?? 'Court'));
+        }
+      }
+
+      final categories = <DsjCategory>[];
+      for (final j in (data['category'] as List? ?? [])) {
+        final jm = j as Map<String, dynamic>;
+        final jn = jm['jurisdiction_name']?.toString() ?? '';
+        for (final cat in (jm['categories'] as List? ?? [])) {
+          final cm = cat as Map<String, dynamic>;
+          final id = _asInt(cm['id']);
+          if (id != null) {
+            categories.add(
+              DsjCategory(id, cm['name']?.toString() ?? '—', jn),
+            );
+          }
+        }
+      }
+
+      _dsjMeta = DsjMetadata(
+        districts: districts,
+        courts: courts,
+        categories: categories,
+      );
+      return _dsjMeta;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ── DSJ search (no login; district-scoped) ────────────────────────────────
+
+  Future<CourtSyncResult> _dsjSearch(
+    Map<String, String> params, {
+    required String emptyMessage,
+  }) async {
+    try {
+      final resp = await _postWithRetry(
+        Uri.parse('${_DsjConfig.baseUrl}search'),
+        headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: {..._DsjConfig.baseParams(), ...params},
+      );
+      final problem = _responseProblem(resp);
+      if (problem != null) {
+        await _logSync(CourtSyncSource.dsjPunjab, success: false, message: problem);
+        return CourtSyncResult(
+          success: false,
+          hearings: const [],
+          errorMessage: problem,
+        );
+      }
+
+      final json = jsonDecode(resp.body) as Map<String, dynamic>;
+      if (json['status'] == false) {
+        final msg = json['message']?.toString() ?? 'Search failed.';
+        return CourtSyncResult(
+          success: false,
+          hearings: const [],
+          errorMessage: msg,
+        );
+      }
+      final data = json['data'] as Map<String, dynamic>?;
+      final list = data?['case_list'] as List? ?? [];
+      final parsed = list
+          .map((e) => _parseDsjCase(e as Map<String, dynamic>))
+          .toList();
+
+      if (parsed.isEmpty) {
+        return CourtSyncResult(
+          success: true,
+          hearings: const [],
+          errorMessage: emptyMessage,
+          syncedAt: DateTime.now(),
+        );
+      }
+
+      final (hearings, newCount, changedCount) = await _persistResults(
+        CourtSyncSource.dsjPunjab,
+        parsed,
+      );
+      await _saveLastSync(CourtSyncSource.dsjPunjab);
+      await _logSync(
+        CourtSyncSource.dsjPunjab,
+        success: true,
+        found: hearings.length,
+        newCount: newCount,
+        changedCount: changedCount,
+      );
+      return CourtSyncResult(
+        success: true,
+        hearings: hearings,
+        syncedAt: DateTime.now(),
+        newCount: newCount,
+        changedCount: changedCount,
+      );
+    } on Exception catch (e) {
+      final friendly = _friendlyNetworkError(e);
+      await _logSync(CourtSyncSource.dsjPunjab, success: false, message: friendly);
+      return CourtSyncResult(
+        success: false,
+        hearings: const [],
+        errorMessage: friendly,
+      );
+    }
+  }
+
+  /// Every case in a court (with next hearing dates) — the "sync my court" flow.
+  Future<CourtSyncResult> dsjSearchByCourt(int districtId, int courtId) =>
+      _dsjSearch(
+        {'district_id': '$districtId', 'court_id': '$courtId'},
+        emptyMessage: 'No cases found for this court.',
+      );
+
+  Future<CourtSyncResult> dsjSearchByCaseNo(
+    int districtId,
+    String caseNo, {
+    String? year,
+  }) => _dsjSearch(
+    {
+      'district_id': '$districtId',
+      'case_no': caseNo.trim(),
+      if (year != null && year.isNotEmpty) 'year': year.trim(),
+    },
+    emptyMessage: 'No case found with that number.',
+  );
+
+  Future<CourtSyncResult> dsjSearchByFir(
+    int districtId,
+    String firNo, {
+    String? firYear,
+  }) => _dsjSearch(
+    {
+      'district_id': '$districtId',
+      'fir_no': firNo.trim(),
+      if (firYear != null && firYear.isNotEmpty) 'fir_year': firYear.trim(),
+    },
+    emptyMessage: 'No case found for that FIR.',
+  );
+
+  Future<CourtSyncResult> dsjSearchByCategory(int districtId, int categoryId) =>
+      _dsjSearch(
+        {'district_id': '$districtId', 'category_id': '$categoryId'},
+        emptyMessage: 'No cases found in this category.',
+      );
+
+  CourtHearingResult _parseDsjCase(Map<String, dynamic> r) {
+    final fir = _str(r['firno']);
+    final firYear = _str(r['firyear']);
+    return CourtHearingResult(
+      source: CourtSyncSource.dsjPunjab,
+      caseTitle: _str(r['case_title_eng']) ?? 'Unknown Case',
+      caseNumber: _str(r['case_number']),
+      judgeName: _str(r['judge_name_eng']),
+      nextHearingDate: _parseDateToIso(_str(r['case_next_hiring_date']) ?? ''),
+      nextHearingPurpose: _str(r['case_stage']),
+      lastOutcome: _str(r['case_status']),
+      firNumber: fir != null
+          ? (firYear != null ? '$fir/$firYear' : fir)
+          : null,
+      offence: _str(r['offence']) ?? _str(r['case_category_name_eng']),
+      policeStation: _str(r['police_station_eng']),
+    );
+  }
+
+  // ── DSJ cause list (no login; a court's list for a date) ──────────────────
+
+  Future<CourtSyncResult> dsjCauseList({
+    required int districtId,
+    required int courtId,
+    String? date,
+  }) async {
+    try {
+      final resp = await _postWithRetry(
+        Uri.parse('${_DsjConfig.baseUrl}cause_list'),
+        headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: {
+          ..._DsjConfig.baseParams(),
+          'district_id': '$districtId',
+          'court_id': '$courtId',
+          'date': date ?? _todayDdMmYyyy(),
+        },
+      );
+      final problem = _responseProblem(resp);
+      if (problem != null) {
+        return CourtSyncResult(
+          success: false,
+          hearings: const [],
+          errorMessage: problem,
+        );
+      }
+      final json = jsonDecode(resp.body) as Map<String, dynamic>;
+      final data = json['data'] as Map<String, dynamic>?;
+      final header = data?['header'] as Map<String, dynamic>?;
+      final courtName = _str(header?['court_name']);
+      final judgeName = _str(header?['judge_name']);
+      final groups = data?['cause_list'] as List? ?? [];
+
+      final parsed = <CourtHearingResult>[];
+      for (final g in groups) {
+        final listing = (g as Map<String, dynamic>)['listing'] as List? ?? [];
+        for (final row in listing) {
+          final r = row as Map<String, dynamic>;
+          parsed.add(
+            CourtHearingResult(
+              source: CourtSyncSource.dsjPunjab,
+              caseTitle:
+                  _str(r['case_title']) ?? _str(r['case_title_eng']) ??
+                  'Unknown Case',
+              caseNumber: _str(r['case_number']),
+              courtName: courtName,
+              judgeName: judgeName,
+              nextHearingDate: _parseDateToIso(
+                _str(r['next_date']) ?? _str(r['case_next_hiring_date']) ?? '',
+              ),
+              nextHearingPurpose:
+                  _str(r['next_stage_name']) ?? _str(r['case_stage']),
+              lastOutcome: _str(r['stage_name']) ?? _str(r['case_status']),
+            ),
+          );
+        }
+      }
+
+      if (parsed.isEmpty) {
+        return CourtSyncResult(
+          success: true,
+          hearings: const [],
+          errorMessage: 'No hearings listed for this court on that date.',
+          syncedAt: DateTime.now(),
+        );
+      }
+      final (hearings, newCount, changedCount) = await _persistResults(
+        CourtSyncSource.dsjPunjab,
+        parsed,
+      );
+      await _saveLastSync(CourtSyncSource.dsjPunjab);
+      await _logSync(
+        CourtSyncSource.dsjPunjab,
+        success: true,
+        found: hearings.length,
+        newCount: newCount,
+        changedCount: changedCount,
+      );
+      return CourtSyncResult(
+        success: true,
+        hearings: hearings,
+        syncedAt: DateTime.now(),
+        newCount: newCount,
+        changedCount: changedCount,
+      );
+    } on Exception catch (e) {
+      final friendly = _friendlyNetworkError(e);
+      await _logSync(CourtSyncSource.dsjPunjab, success: false, message: friendly);
+      return CourtSyncResult(
+        success: false,
+        hearings: const [],
+        errorMessage: friendly,
+      );
+    }
+  }
+
+  // ── LHC search (site AJAX endpoint; no login) ─────────────────────────────
+
+  static Map<int, String> get lhcBenches => _LhcConfig.benches;
+
+  /// LHC "Last Hearing Status" search. [bench] is 1–4 (see [lhcBenches]).
+  /// Provide a party name and/or case number.
+  Future<CourtSyncResult> lhcSearch({
+    int bench = 1,
+    String? partyName,
+    String? caseNumber,
+    String? hearingDate,
+  }) async {
+    if ((partyName == null || partyName.trim().isEmpty) &&
+        (caseNumber == null || caseNumber.trim().isEmpty)) {
       return const CourtSyncResult(
         success: false,
         hearings: [],
-        errorMessage:
-            'Please add your CNIC in Profile settings to use LHC sync.',
+        errorMessage: 'Enter a party name or case number to search LHC.',
       );
     }
-
     try {
-      final targetDate = date ?? _todayIso();
-      final url = Uri.parse(
-        '${_LhcConfig.dataBaseUrl}${_LhcConfig.lastHearingStatusPath}',
-      );
-
-      final getResp = await _getWithRetry(url, headers: _browserHeaders());
-
-      final cookieHeader = getResp.headers['set-cookie'] ?? '';
-      final csrfToken = _extractCsrfToken(getResp.body);
-
-      final postBody = <String, String>{
-        'lawyer_cnic': cnic,
-        'Lawyer_CNIC': cnic,
-        'date': targetDate,
-        'csrf_test_name': ?csrfToken,
-        'ci_csrf_token': ?csrfToken,
-      };
-
-      final postResp = await _postWithRetry(
-        url,
+      final uri = Uri.parse('${_LhcConfig.dataBaseUrl}${_LhcConfig.resultPath}')
+          .replace(
+            queryParameters: {
+              'courtName': '',
+              'bench': '$bench',
+              'caseNumber': caseNumber?.trim() ?? '',
+              'hearingDate': hearingDate ?? '',
+              'partyName': partyName?.trim() ?? '',
+            },
+          );
+      final resp = await _getWithRetry(
+        uri,
         headers: {
           ..._browserHeaders(),
-          'Content-Type': 'application/x-www-form-urlencoded',
-          if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
-          'Referer': url.toString(),
+          'X-Requested-With': 'XMLHttpRequest',
+          'Referer':
+              '${_LhcConfig.dataBaseUrl}${_LhcConfig.formPath}',
         },
-        body: postBody,
       );
-
-      final problem = _responseProblem(postResp);
+      final problem = _responseProblem(resp);
       if (problem != null) {
         await _logSync(CourtSyncSource.lhc, success: false, message: problem);
         return CourtSyncResult(
@@ -209,7 +548,14 @@ class CourtSyncService {
         );
       }
 
-      final parsed = _parseLhcHtml(postResp.body);
+      final parsed = _parseLhcResultTable(resp.body);
+      if (parsed.isEmpty) {
+        return const CourtSyncResult(
+          success: true,
+          hearings: [],
+          errorMessage: 'No matching cases found on LHC.',
+        );
+      }
       final (hearings, newCount, changedCount) = await _persistResults(
         CourtSyncSource.lhc,
         parsed,
@@ -240,735 +586,149 @@ class CourtSyncService {
     }
   }
 
-  // ── LHC search by keyword (party name / lawyer name / case title) ────────
-
-  Future<CourtSyncResult> searchLhcByKeyword(String query) async {
-    if (query.trim().isEmpty) {
-      return const CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: 'Enter a search term.',
-      );
-    }
-    try {
-      final url = Uri.parse(
-        '${_LhcConfig.dataBaseUrl}${_LhcConfig.searchListPath}',
-      );
-      final getResp = await _getWithRetry(url, headers: _browserHeaders());
-      final cookieHeader = getResp.headers['set-cookie'] ?? '';
-      final csrfToken = _extractCsrfToken(getResp.body);
-
-      final postBody = <String, String>{
-        'name': query.trim(),
-        'search_name': query.trim(),
-        'party_name': query.trim(),
-        'keyword': query.trim(),
-        'csrf_test_name': ?csrfToken,
-        'ci_csrf_token': ?csrfToken,
-      };
-
-      final postResp = await _postWithRetry(
-        url,
-        headers: {
-          ..._browserHeaders(),
-          'Content-Type': 'application/x-www-form-urlencoded',
-          if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
-          'Referer': url.toString(),
-        },
-        body: postBody,
-      );
-
-      final hearings = _parseLhcHtml(postResp.body);
-      return CourtSyncResult(
-        success: true,
-        hearings: hearings,
-        syncedAt: DateTime.now(),
-      );
-    } on Exception catch (e) {
-      return CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: _friendlyNetworkError(e),
-      );
-    }
-  }
-
-  // ── LHC search by case number ────────────────────────────────────────────
-
-  Future<CourtSyncResult> searchLhcByCaseNumber(String caseNo) async {
-    if (caseNo.trim().isEmpty) {
-      return const CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: 'Enter a case number.',
-      );
-    }
-    try {
-      final url = Uri.parse(
-        '${_LhcConfig.dataBaseUrl}${_LhcConfig.searchListPath}',
-      );
-      final getResp = await _getWithRetry(url, headers: _browserHeaders());
-      final cookieHeader = getResp.headers['set-cookie'] ?? '';
-      final csrfToken = _extractCsrfToken(getResp.body);
-
-      final postBody = <String, String>{
-        'case_no': caseNo.trim(),
-        'case_number': caseNo.trim(),
-        'reg_no': caseNo.trim(),
-        'csrf_test_name': ?csrfToken,
-        'ci_csrf_token': ?csrfToken,
-      };
-
-      final postResp = await _postWithRetry(
-        url,
-        headers: {
-          ..._browserHeaders(),
-          'Content-Type': 'application/x-www-form-urlencoded',
-          if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
-          'Referer': url.toString(),
-        },
-        body: postBody,
-      );
-
-      final hearings = _parseLhcHtml(postResp.body);
-      return CourtSyncResult(
-        success: true,
-        hearings: hearings,
-        syncedAt: DateTime.now(),
-      );
-    } on Exception catch (e) {
-      return CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: _friendlyNetworkError(e),
-      );
-    }
-  }
-
-  // ── LHC judgment search ──────────────────────────────────────────────────
-
-  Future<CourtSyncResult> searchLhcJudgments({
-    String? keyword,
-    String? caseNo,
-    String? date,
-  }) async {
-    if ((keyword == null || keyword.isEmpty) &&
-        (caseNo == null || caseNo.isEmpty)) {
-      return const CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: 'Enter a keyword or case number to search judgments.',
-      );
-    }
-    try {
-      final url = Uri.parse(
-        '${_LhcConfig.dataBaseUrl}${_LhcConfig.judgmentPath}',
-      );
-      final getResp = await _getWithRetry(url, headers: _browserHeaders());
-      final cookieHeader = getResp.headers['set-cookie'] ?? '';
-      final csrfToken = _extractCsrfToken(getResp.body);
-
-      final postBody = <String, String>{
-        if (keyword != null && keyword.isNotEmpty) 'keyword': keyword.trim(),
-        if (keyword != null && keyword.isNotEmpty) 'name': keyword.trim(),
-        if (caseNo != null && caseNo.isNotEmpty) 'case_no': caseNo.trim(),
-        if (date != null && date.isNotEmpty) 'date': date.trim(),
-        'csrf_test_name': ?csrfToken,
-        'ci_csrf_token': ?csrfToken,
-      };
-
-      final postResp = await _postWithRetry(
-        url,
-        headers: {
-          ..._browserHeaders(),
-          'Content-Type': 'application/x-www-form-urlencoded',
-          if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
-          'Referer': url.toString(),
-        },
-        body: postBody,
-      );
-
-      final hearings = _parseLhcJudgmentsHtml(postResp.body);
-      return CourtSyncResult(
-        success: true,
-        hearings: hearings,
-        syncedAt: DateTime.now(),
-      );
-    } on Exception catch (e) {
-      return CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: _friendlyNetworkError(e),
-      );
-    }
-  }
-
-  // ── DSJ Punjab sync (My Cause List) ─────────────────────────────────────
-
-  Future<CourtSyncResult> syncDsj({
-    required String cnic,
-    String? caseNumber,
-    String? districtSubdomain,
-    String? date,
-  }) async {
-    final cleanCnic = cnic.replaceAll('-', '').trim();
-    if (cleanCnic.isEmpty && (caseNumber == null || caseNumber.isEmpty)) {
-      return const CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage:
-            'Please provide your CNIC or a case number to search DSJ Punjab.',
-      );
-    }
-
-    try {
-      final loginResult = await _dsjEnsureLoggedIn(cleanCnic);
-      if (!loginResult.$1) {
-        if (caseNumber != null && caseNumber.isNotEmpty) {
-          return _dsjSearchCaseUnauthenticated(caseNumber, districtSubdomain);
-        }
-        return CourtSyncResult(
-          success: false,
-          hearings: [],
-          errorMessage: 'DSJ Punjab login failed. Check CNIC or try later.',
-        );
-      }
-
-      final userId = loginResult.$2!;
-      final userToken = loginResult.$3!;
-
-      return _dsjFetchCauseList(
-        userId: userId,
-        userToken: userToken,
-        date: date ?? _todayDdMmYyyy(),
-      );
-    } on Exception catch (e) {
-      return CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: _friendlyNetworkError(e),
-      );
-    }
-  }
-
-  // ── DSJ Punjab search (multi-criteria, requires CNIC login) ─────────────
-
-  Future<CourtSyncResult> searchDsjByCriteria({
-    required String cnic,
-    String? partyName,
-    String? caseNumber,
-    String? firNo,
-    String? cnicQuery,
-    String? date,
-  }) async {
-    final cleanCnic = cnic.replaceAll('-', '').trim();
-    if (cleanCnic.isEmpty) {
-      return const CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: 'CNIC required for DSJ Punjab search. Add it in Profile.',
-      );
-    }
-
-    try {
-      final loginResult = await _dsjEnsureLoggedIn(cleanCnic);
-      if (!loginResult.$1) {
-        return CourtSyncResult(
-          success: false,
-          hearings: [],
-          errorMessage: 'DSJ Punjab login failed. Check your CNIC in Profile.',
-        );
-      }
-      final userId = loginResult.$2!;
-      final userToken = loginResult.$3!;
-
-      final url = Uri.parse('${_DsjConfig.baseUrl}search');
-      final body = {
-        'sec_key': _DsjConfig.secKey,
-        'app_key': _DsjConfig.appKey,
-        'APP_VERSION_NO': _DsjConfig.appVersion,
-        'user_device_type': _DsjConfig.deviceType,
-        'HEADER_APP_KEY': _DsjConfig.appKey,
-        'user_id': userId,
-        'user_token': userToken,
-        if (partyName != null && partyName.isNotEmpty)
-          'party_name': partyName.trim(),
-        if (caseNumber != null && caseNumber.isNotEmpty)
-          'case_number': caseNumber.trim(),
-        if (firNo != null && firNo.isNotEmpty) 'fir_no': firNo.trim(),
-        if (cnicQuery != null && cnicQuery.isNotEmpty)
-          'cnic': cnicQuery.replaceAll('-', '').trim(),
-        if (date != null && date.isNotEmpty) 'date': date.trim(),
-      };
-
-      final resp = await _postWithRetry(
-        url,
-        headers: {
-          'hashkey': _DsjConfig.secKey,
-          'HEADER_API_KEY': _DsjConfig.secKey,
-          'HEADER_APP_KEY': _DsjConfig.appKey,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: body,
-      );
-
-      if (resp.statusCode != 200) {
-        return CourtSyncResult(
-          success: false,
-          hearings: [],
-          errorMessage: 'DSJ Punjab server returned ${resp.statusCode}.',
-        );
-      }
-
-      try {
-        final json = jsonDecode(resp.body) as Map<String, dynamic>;
-        final status = json['status'] as int? ?? 0;
-        if (status != 1) {
-          final msg = json['message']?.toString() ?? 'No results found.';
-          return CourtSyncResult(
-            success: true,
-            hearings: [],
-            errorMessage: msg,
-          );
-        }
-        final data = json['data'];
-        final hearings = <CourtHearingResult>[];
-
-        if (data is List) {
-          for (final item in data) {
-            final r = item as Map<String, dynamic>;
-            hearings.add(_parseDsjSearchItem(r));
-          }
-        } else if (data is Map<String, dynamic>) {
-          final list =
-              data['case_list'] as List<dynamic>? ??
-              data['search_list'] as List<dynamic>? ??
-              [];
-          for (final item in list) {
-            hearings.add(_parseDsjSearchItem(item as Map<String, dynamic>));
-          }
-        }
-
-        return CourtSyncResult(
-          success: true,
-          hearings: hearings,
-          syncedAt: DateTime.now(),
-        );
-      } catch (_) {
-        return CourtSyncResult(
-          success: false,
-          hearings: [],
-          errorMessage: 'Failed to parse DSJ Punjab search response.',
-        );
-      }
-    } on Exception catch (e) {
-      return CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: _friendlyNetworkError(e),
-      );
-    }
-  }
-
-  CourtHearingResult _parseDsjSearchItem(Map<String, dynamic> r) {
-    return CourtHearingResult(
-      source: CourtSyncSource.dsjPunjab,
-      caseTitle:
-          r['case_title']?.toString() ??
-          r['title']?.toString() ??
-          'Unknown Case',
-      caseNumber: r['case_number']?.toString() ?? r['case_no']?.toString(),
-      courtName: r['court_name']?.toString(),
-      judgeName: r['judge_name']?.toString(),
-      nextHearingDate: _parseDateToIso(
-        r['next_date']?.toString() ?? r['hearing_date']?.toString() ?? '',
-      ),
-      nextHearingPurpose:
-          r['next_stage_name']?.toString() ?? r['stage_name']?.toString(),
-      lastOutcome: r['last_stage']?.toString() ?? r['outcome']?.toString(),
-      firNumber: r['fir_number']?.toString() ?? r['fir_no']?.toString(),
-      offence: r['offence']?.toString(),
-      policeStation: r['police_station']?.toString(),
-      partyName: r['party_name']?.toString(),
-      lawyerName: r['lawyer_name']?.toString(),
-    );
-  }
-
-  // ── DSJ Punjab session management ────────────────────────────────────────
-
-  Future<(bool, String?, String?)> _dsjEnsureLoggedIn(String cleanCnic) async {
-    if (_dsjLoggedInCnic == cleanCnic &&
-        _dsjUserId != null &&
-        _dsjUserToken != null) {
-      return (true, _dsjUserId, _dsjUserToken);
-    }
-    final result = await _dsjLoginCnic(cleanCnic);
-    if (result.$1) {
-      _dsjUserId = result.$2;
-      _dsjUserToken = result.$3;
-      _dsjLoggedInCnic = cleanCnic;
-    }
-    return result;
-  }
-
-  Future<(bool, String?, String?)> _dsjLoginCnic(String cnic) async {
-    final url = Uri.parse('${_DsjConfig.baseUrl}user_login_cnic');
-    final body = {
-      'sec_key': _DsjConfig.secKey,
-      'app_key': _DsjConfig.appKey,
-      'APP_VERSION_NO': _DsjConfig.appVersion,
-      'user_device_type': _DsjConfig.deviceType,
-      'HEADER_APP_KEY': _DsjConfig.appKey,
-      'user_cnic': cnic,
-    };
-
-    final resp = await _postWithRetry(
-      url,
-      headers: {
-        'hashkey': _DsjConfig.secKey,
-        'HEADER_API_KEY': _DsjConfig.secKey,
-        'HEADER_APP_KEY': _DsjConfig.appKey,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: body,
-    );
-
-    if (resp.statusCode != 200) return (false, null, null);
-    try {
-      final json = jsonDecode(resp.body) as Map<String, dynamic>;
-      final status = json['status'] as int?;
-      if (status != 1) return (false, null, null);
-      final data = json['data'] as Map<String, dynamic>?;
-      final userId = data?['user_id']?.toString();
-      final token = data?['user_token']?.toString();
-      return (userId != null && token != null, userId, token);
-    } catch (_) {
-      return (false, null, null);
-    }
-  }
-
-  Future<CourtSyncResult> _dsjFetchCauseList({
-    required String userId,
-    required String userToken,
-    required String date,
-  }) async {
-    final url = Uri.parse('${_DsjConfig.baseUrl}cause_list');
-    final body = {
-      'sec_key': _DsjConfig.secKey,
-      'app_key': _DsjConfig.appKey,
-      'APP_VERSION_NO': _DsjConfig.appVersion,
-      'user_device_type': _DsjConfig.deviceType,
-      'HEADER_APP_KEY': _DsjConfig.appKey,
-      'user_id': userId,
-      'user_token': userToken,
-      'date': date,
-    };
-
-    final resp = await _postWithRetry(
-      url,
-      headers: {
-        'hashkey': _DsjConfig.secKey,
-        'HEADER_API_KEY': _DsjConfig.secKey,
-        'HEADER_APP_KEY': _DsjConfig.appKey,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: body,
-    );
-
-    final problem = _responseProblem(resp);
-    if (problem != null) {
-      await _logSync(CourtSyncSource.dsjPunjab, success: false, message: problem);
-      return CourtSyncResult(
-        success: false,
-        hearings: const [],
-        errorMessage: problem,
-      );
-    }
-
-    try {
-      final json = jsonDecode(resp.body) as Map<String, dynamic>;
-      final data = json['data'] as Map<String, dynamic>?;
-      final causeListRaw = data?['cause_list'] as List<dynamic>?;
-      final header = data?['header'] as Map<String, dynamic>?;
-      final courtName = header?['court_name'] as String?;
-      final judgeName = header?['judge_name'] as String?;
-
-      final parsed = <CourtHearingResult>[];
-      for (final item in causeListRaw ?? []) {
-        final sub = item as Map<String, dynamic>;
-        final listing = sub['listing'] as List<dynamic>? ?? [];
-        for (final row in listing) {
-          final r = row as Map<String, dynamic>;
-          parsed.add(
-            CourtHearingResult(
-              source: CourtSyncSource.dsjPunjab,
-              caseTitle: r['case_title']?.toString() ?? 'Unknown Case',
-              caseNumber: r['case_number']?.toString(),
-              courtName: courtName,
-              judgeName: judgeName,
-              nextHearingDate: _parseDateToIso(
-                r['next_date']?.toString() ?? '',
-              ),
-              nextHearingPurpose: r['next_stage_name']?.toString(),
-              lastOutcome: r['stage_name']?.toString(),
-              firNumber: r['fir_number']?.toString(),
-              offence: r['offence']?.toString(),
-              policeStation: r['police_station']?.toString(),
-            ),
-          );
-        }
-      }
-
-      final (hearings, newCount, changedCount) = await _persistResults(
-        CourtSyncSource.dsjPunjab,
-        parsed,
-      );
-      await _saveLastSync(CourtSyncSource.dsjPunjab);
-      await _logSync(
-        CourtSyncSource.dsjPunjab,
-        success: true,
-        found: hearings.length,
-        newCount: newCount,
-        changedCount: changedCount,
-      );
-      return CourtSyncResult(
-        success: true,
-        hearings: hearings,
-        syncedAt: DateTime.now(),
-        newCount: newCount,
-        changedCount: changedCount,
-      );
-    } catch (_) {
-      const msg =
-          'The DSJ Punjab response could not be read. The service may have changed — please update the app or try later.';
-      await _logSync(CourtSyncSource.dsjPunjab, success: false, message: msg);
-      return const CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: msg,
-      );
-    }
-  }
-
-  // Unauthenticated fallback: search DSJ public web for a specific case number
-  Future<CourtSyncResult> _dsjSearchCaseUnauthenticated(
-    String caseNumber,
-    String? district,
-  ) async {
-    final subdomain = district ?? 'dsj';
-    final baseUrl = subdomain == 'dsj'
-        ? 'https://dsj.punjab.gov.pk'
-        : 'https://dsj${subdomain.toLowerCase()}.punjab.gov.pk';
-
-    try {
-      final url = Uri.parse('$baseUrl/search');
-      final resp = await _postWithRetry(
-        url,
-        headers: {
-          ..._browserHeaders(),
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: {'case_number': caseNumber},
-      );
-
-      final hearings = _parseDsjWebHtml(resp.body, caseNumber);
-      return CourtSyncResult(
-        success: hearings.isNotEmpty,
-        hearings: hearings,
-        syncedAt: DateTime.now(),
-        errorMessage: hearings.isEmpty ? 'No matching cases found.' : null,
-      );
-    } on Exception catch (e) {
-      return CourtSyncResult(
-        success: false,
-        hearings: [],
-        errorMessage: _friendlyNetworkError(e),
-      );
-    }
-  }
-
-  // ── HTML parsers ─────────────────────────────────────────────────────────
-
-  List<CourtHearingResult> _parseLhcHtml(String html) {
+  /// Parses the LHC AJAX result: rows of
+  /// `[Case # | Location | Title | Last Hearing Date | Short Result]`, with a
+  /// judge name in an `<h3>` above each judge's table. Title cell reads
+  /// `PETITIONER::RESPONDENT VS<date>`.
+  List<CourtHearingResult> _parseLhcResultTable(String html) {
     final doc = html_parser.parse(html);
-    final rows = doc.querySelectorAll('table tbody tr');
     final results = <CourtHearingResult>[];
+    String? currentJudge;
 
-    for (final row in rows) {
-      final cells = row.querySelectorAll('td');
-      if (cells.length < 4) continue;
+    for (final el in doc.querySelectorAll('h3, tr')) {
+      if (el.localName == 'h3') {
+        final t = el.text.trim();
+        if (t.isNotEmpty) currentJudge = t;
+        continue;
+      }
+      final cells = el.querySelectorAll('td');
+      if (cells.length < 5) continue;
       final texts = cells.map((c) => c.text.trim()).toList();
+      final caseNo = texts[0];
+      if (caseNo.isEmpty || caseNo.toLowerCase() == 'case #') continue;
 
-      if (texts[0].isEmpty || texts[0] == 'S.No' || texts[0] == '#') continue;
-
-      final caseTitle = texts.length > 2 ? texts[2] : texts[1];
-      if (caseTitle.isEmpty) continue;
+      final titleCell = texts[2];
+      final title = titleCell
+          .replaceAll(RegExp(r'\s*VS\s*\d{4}-\d{2}-\d{2}\s*$'), '')
+          .replaceAll('::', ' vs ')
+          .trim();
+      final lastDate = texts.length > 4 ? texts[4] : texts[3];
 
       results.add(
         CourtHearingResult(
           source: CourtSyncSource.lhc,
-          caseTitle: caseTitle,
-          caseNumber: texts.length > 1 ? texts[1] : null,
-          courtName: texts.length > 3 ? texts[3] : null,
-          nextHearingDate: texts.length > 4 ? _parseDateToIso(texts[4]) : null,
-          nextHearingPurpose: texts.length > 5 ? texts[5] : null,
-          lastOutcome: texts.length > 6 ? texts[6] : null,
+          caseTitle: title.isEmpty ? caseNo : title,
+          caseNumber: caseNo,
+          judgeName: currentJudge,
+          courtName: texts[1].isEmpty ? null : texts[1],
+          nextHearingDate: _parseDateToIso(lastDate),
+          lastOutcome: texts.length > 4 && texts[3].isNotEmpty ? texts[3] : null,
         ),
       );
     }
     return results;
   }
 
-  List<CourtHearingResult> _parseLhcJudgmentsHtml(String html) {
-    final doc = html_parser.parse(html);
-    final rows = doc.querySelectorAll('table tbody tr');
-    final results = <CourtHearingResult>[];
+  // ── Auto-sync on launch when stale ───────────────────────────────────────
 
-    for (final row in rows) {
-      final cells = row.querySelectorAll('td');
-      if (cells.length < 3) continue;
-      final texts = cells.map((c) => c.text.trim()).toList();
-      if (texts[0].isEmpty || texts[0] == 'S.No' || texts[0] == '#') continue;
+  /// Re-runs the saved court/bench searches when the last sync is older than
+  /// [staleness]. No-op when nothing is saved. Safe to call on every launch.
+  Future<void> maybeAutoSync({
+    Duration staleness = const Duration(hours: 12),
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool(AppConstants.keyAutoSyncEnabled) ?? true)) return;
 
-      // Check for anchor tag with judgment URL
-      String? judgmentUrl;
-      for (final cell in cells) {
-        final anchor = cell.querySelector('a');
-        if (anchor != null) {
-          judgmentUrl = anchor.attributes['href'];
-          break;
-        }
-      }
+    final now = DateTime.now();
 
-      final caseTitle = texts.length > 2 ? texts[2] : texts[1];
-      if (caseTitle.isEmpty) continue;
-
-      results.add(
-        CourtHearingResult(
-          source: CourtSyncSource.lhc,
-          caseTitle: caseTitle,
-          caseNumber: texts.length > 1 ? texts[1] : null,
-          judgmentDate: texts.length > 3 ? _parseDateToIso(texts[3]) : null,
-          judgeName: texts.length > 4 ? texts[4] : null,
-          judgmentUrl: judgmentUrl,
-        ),
-      );
-    }
-    return results;
-  }
-
-  List<CourtHearingResult> _parseDsjWebHtml(String html, String caseNumber) {
-    final doc = html_parser.parse(html);
-    final rows = doc.querySelectorAll('table tbody tr');
-    final results = <CourtHearingResult>[];
-
-    for (final row in rows) {
-      final cells = row.querySelectorAll('td');
-      if (cells.length < 3) continue;
-      final texts = cells.map((c) => c.text.trim()).toList();
-      if (texts.first.isEmpty) continue;
-
-      results.add(
-        CourtHearingResult(
-          source: CourtSyncSource.dsjPunjab,
-          caseTitle: texts.length > 3 ? texts[3] : texts[1],
-          caseNumber: caseNumber,
-          nextHearingDate: texts.length > 5 ? _parseDateToIso(texts[5]) : null,
-          nextHearingPurpose: texts.length > 4 ? texts[4] : null,
-        ),
-      );
-    }
-    return results;
-  }
-
-  // ── Network robustness ───────────────────────────────────────────────────
-
-  static const _timeout = Duration(seconds: 20);
-
-  /// Sends a request with up to 2 retries (2s, 4s backoff) on timeouts,
-  /// connection errors, and 5xx responses. Non-transient responses are
-  /// returned to the caller untouched.
-  Future<http.Response> _withRetry(
-    Future<http.Response> Function() send,
-  ) async {
-    Exception lastError = Exception('request failed');
-    for (var attempt = 0; attempt < 3; attempt++) {
-      if (attempt > 0) {
-        await Future<void>.delayed(Duration(seconds: 2 * attempt));
-      }
-      try {
-        final resp = await send();
-        if (resp.statusCode >= 500 && attempt < 2) continue;
-        return resp;
-      } on Exception catch (e) {
-        lastError = e;
-        if (attempt == 2) rethrow;
+    final dId = prefs.getInt('${AppConstants.keyCourtSyncDsjDistrict}_id');
+    final cId = prefs.getInt('${AppConstants.keyCourtSyncDsjDistrict}_court');
+    if (dId != null && cId != null) {
+      final last = await getLastSyncTime(CourtSyncSource.dsjPunjab);
+      if (last == null || now.difference(last) >= staleness) {
+        try {
+          await dsjSearchByCourt(dId, cId);
+        } catch (_) {}
       }
     }
-    throw lastError;
+
+    final lhcName = prefs.getString('lhc_saved_party');
+    final lhcBench = prefs.getInt('lhc_saved_bench') ?? 1;
+    if (lhcName != null && lhcName.isNotEmpty) {
+      final last = await getLastSyncTime(CourtSyncSource.lhc);
+      if (last == null || now.difference(last) >= staleness) {
+        try {
+          await lhcSearch(bench: lhcBench, partyName: lhcName);
+        } catch (_) {}
+      }
+    }
   }
 
-  Future<http.Response> _getWithRetry(
-    Uri url, {
-    Map<String, String>? headers,
-  }) => _withRetry(() => _client.get(url, headers: headers).timeout(_timeout));
-
-  Future<http.Response> _postWithRetry(
-    Uri url, {
-    Map<String, String>? headers,
-    Object? body,
-  }) => _withRetry(
-    () => _client.post(url, headers: headers, body: body).timeout(_timeout),
-  );
-
-  /// Maps a raw network exception to a message a lawyer can act on.
-  String _friendlyNetworkError(Object e) {
-    final s = e.toString();
-    if (e is TimeoutException) {
-      return 'The court server took too long to respond. Check your connection and try again.';
-    }
-    if (s.contains('SocketException') ||
-        s.contains('Failed host lookup') ||
-        s.contains('Connection refused') ||
-        e is http.ClientException) {
-      return 'Could not reach the court server. Check your internet connection.';
-    }
-    if (s.contains('HandshakeException') || s.contains('CERTIFICATE')) {
-      return 'Secure connection to the court server failed. Try again later.';
-    }
-    return 'Sync failed: ${s.replaceAll('Exception: ', '')}';
+  /// Persist the court a lawyer syncs so auto-sync can repeat it.
+  Future<void> saveDsjCourtPreference(int districtId, int courtId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('${AppConstants.keyCourtSyncDsjDistrict}_id', districtId);
+    await prefs.setInt('${AppConstants.keyCourtSyncDsjDistrict}_court', courtId);
   }
 
-  /// Returns a user-facing problem description for a non-usable response,
-  /// or null when the response looks fine to parse.
-  String? _responseProblem(http.Response resp) {
-    switch (resp.statusCode) {
-      case 200:
-        break;
-      case 429:
-        return 'The court server is rate-limiting requests. Wait a few minutes and try again.';
-      case 403:
-        return 'The court server refused the request. Try again later.';
-      case 502:
-      case 503:
-        return 'The court website appears to be down for maintenance. Try again later.';
-      default:
-        return 'The court server returned an unexpected response (${resp.statusCode}). Try again later.';
-    }
-    final body = resp.body.toLowerCase();
-    if (body.contains('captcha') ||
-        body.contains('are you a robot') ||
-        body.contains('cf-challenge')) {
-      return 'The court website is asking for human verification. Open it in a browser once, then retry.';
-    }
-    return null;
+  Future<(int, int)?> getDsjCourtPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    final d = prefs.getInt('${AppConstants.keyCourtSyncDsjDistrict}_id');
+    final c = prefs.getInt('${AppConstants.keyCourtSyncDsjDistrict}_court');
+    return (d != null && c != null) ? (d, c) : null;
+  }
+
+  Future<void> saveLhcPreference(int bench, String partyName) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('lhc_saved_bench', bench);
+    await prefs.setString('lhc_saved_party', partyName);
   }
 
   // ── Persistence & diff detection ─────────────────────────────────────────
 
-  /// Upserts sync results into synced_hearings, detecting date changes
-  /// against what we last stored. Returns the enriched results plus counts.
-  /// Fires a notification when the court moved a hearing.
+  static CourtHearingResult resultFromRow(SyncedHearing row) {
+    return CourtHearingResult(
+      source: row.source == CourtSyncSource.lhc.name
+          ? CourtSyncSource.lhc
+          : CourtSyncSource.dsjPunjab,
+      caseTitle: row.caseTitle,
+      caseNumber: row.caseNumber,
+      courtName: row.courtName,
+      judgeName: row.judgeName,
+      nextHearingDate: row.nextHearingDate,
+      previousHearingDate: row.previousHearingDate,
+      nextHearingPurpose: row.nextHearingPurpose,
+      lastOutcome: row.lastOutcome,
+      firNumber: row.firNumber,
+      offence: row.offence,
+      policeStation: row.policeStation,
+      partyName: row.partyName,
+      lawyerName: row.lawyerName,
+      judgmentDate: row.judgmentDate,
+      judgmentUrl: row.judgmentUrl,
+      localCaseId: row.linkedCaseId,
+      syncedId: row.id,
+      dateChanged: row.dateChanged,
+    );
+  }
+
+  Future<List<CourtHearingResult>> getPersistedResults(
+    CourtSyncSource source,
+  ) async {
+    final rows = await AppDatabase.instance
+        .watchSyncedHearings(source: source.name)
+        .first;
+    return rows.map(resultFromRow).toList();
+  }
+
+  Future<CourtHearingResult> ensurePersisted(CourtHearingResult h) async {
+    if (h.syncedId != null) return h;
+    final (enriched, _, _) = await _persistResults(h.source, [h]);
+    return enriched.first;
+  }
+
+  /// Upserts results into synced_hearings, detecting date changes and firing a
+  /// "court moved your hearing" notification when the next date shifts.
   Future<(List<CourtHearingResult>, int, int)> _persistResults(
     CourtSyncSource source,
     List<CourtHearingResult> hearings,
@@ -1078,7 +838,6 @@ class CourtSyncService {
       ),
     );
     await NotificationService.instance.showNow(
-      // Stable per-record id keeps repeat alerts for the same case collapsed.
       id: 700000 + existing.id,
       title: 'Hearing date changed',
       body: summary,
@@ -1112,86 +871,84 @@ class CourtSyncService {
           changedCount: Value(changedCount),
         ),
       );
-    } catch (_) {
-      // Logging must never break a sync.
-    }
+    } catch (_) {}
   }
 
-  /// Rehydrates a persisted synced_hearings row into the UI model.
-  static CourtHearingResult resultFromRow(SyncedHearing row) {
-    return CourtHearingResult(
-      source: row.source == CourtSyncSource.lhc.name
-          ? CourtSyncSource.lhc
-          : CourtSyncSource.dsjPunjab,
-      caseTitle: row.caseTitle,
-      caseNumber: row.caseNumber,
-      courtName: row.courtName,
-      judgeName: row.judgeName,
-      nextHearingDate: row.nextHearingDate,
-      previousHearingDate: row.previousHearingDate,
-      nextHearingPurpose: row.nextHearingPurpose,
-      lastOutcome: row.lastOutcome,
-      firNumber: row.firNumber,
-      offence: row.offence,
-      policeStation: row.policeStation,
-      partyName: row.partyName,
-      lawyerName: row.lawyerName,
-      judgmentDate: row.judgmentDate,
-      judgmentUrl: row.judgmentUrl,
-      localCaseId: row.linkedCaseId,
-      syncedId: row.id,
-      dateChanged: row.dateChanged,
-    );
-  }
+  // ── Network robustness ───────────────────────────────────────────────────
 
-  /// Loads the last persisted "My Hearings" results for a source, so the sync
-  /// screen shows known data before the user re-syncs.
-  Future<List<CourtHearingResult>> getPersistedResults(
-    CourtSyncSource source,
+  static const _timeout = Duration(seconds: 25);
+
+  Future<http.Response> _withRetry(
+    Future<http.Response> Function() send,
   ) async {
-    final rows = await AppDatabase.instance
-        .watchSyncedHearings(source: source.name)
-        .first;
-    return rows.map(resultFromRow).toList();
-  }
-
-  /// Persists an ad-hoc search result (search results are not stored during
-  /// search) so it can be linked to a case and diffed on future syncs.
-  /// Returns the enriched result with its synced_hearings row id.
-  Future<CourtHearingResult> ensurePersisted(CourtHearingResult h) async {
-    if (h.syncedId != null) return h;
-    final (enriched, _, _) = await _persistResults(h.source, [h]);
-    return enriched.first;
-  }
-
-  // ── Auto-sync on launch when stale ───────────────────────────────────────
-
-  /// Runs "My Hearings" syncs for both sources when the last successful sync
-  /// is older than [staleness]. No-op without a CNIC or when disabled in
-  /// settings. Safe to call on every app launch.
-  Future<void> maybeAutoSync({
-    Duration staleness = const Duration(hours: 12),
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!(prefs.getBool(AppConstants.keyAutoSyncEnabled) ?? true)) return;
-
-    final cnic = prefs.getString(AppConstants.keyProfileCnic) ?? '';
-    if (cnic.trim().isEmpty) return;
-
-    final now = DateTime.now();
-    for (final source in CourtSyncSource.values) {
-      final last = await getLastSyncTime(source);
-      if (last != null && now.difference(last) < staleness) continue;
+    Exception lastError = Exception('request failed');
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(Duration(seconds: 2 * attempt));
+      }
       try {
-        if (source == CourtSyncSource.lhc) {
-          await syncLhc(cnic);
-        } else {
-          await syncDsj(cnic: cnic);
-        }
-      } catch (_) {
-        // Background attempt — failures are recorded in sync logs.
+        final resp = await send();
+        if (resp.statusCode >= 500 && attempt < 2) continue;
+        return resp;
+      } on Exception catch (e) {
+        lastError = e;
+        if (attempt == 2) rethrow;
       }
     }
+    throw lastError;
+  }
+
+  Future<http.Response> _getWithRetry(
+    Uri url, {
+    Map<String, String>? headers,
+  }) => _withRetry(() => _client.get(url, headers: headers).timeout(_timeout));
+
+  Future<http.Response> _postWithRetry(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+  }) => _withRetry(
+    () => _client.post(url, headers: headers, body: body).timeout(_timeout),
+  );
+
+  String _friendlyNetworkError(Object e) {
+    final s = e.toString();
+    if (e is TimeoutException) {
+      return 'The court server took too long to respond. Check your connection and try again.';
+    }
+    if (s.contains('SocketException') ||
+        s.contains('Failed host lookup') ||
+        s.contains('Connection refused') ||
+        e is http.ClientException) {
+      return 'Could not reach the court server. Check your internet connection.';
+    }
+    if (s.contains('HandshakeException') || s.contains('CERTIFICATE')) {
+      return 'Secure connection to the court server failed. Try again later.';
+    }
+    return 'Sync failed: ${s.replaceAll('Exception: ', '')}';
+  }
+
+  String? _responseProblem(http.Response resp) {
+    switch (resp.statusCode) {
+      case 200:
+        break;
+      case 429:
+        return 'The court server is rate-limiting requests. Wait a few minutes and try again.';
+      case 403:
+        return 'The court server refused the request. Try again later.';
+      case 502:
+      case 503:
+        return 'The court website appears to be down for maintenance. Try again later.';
+      default:
+        return 'The court server returned an unexpected response (${resp.statusCode}). Try again later.';
+    }
+    final body = resp.body.toLowerCase();
+    if (body.contains('captcha') ||
+        body.contains('are you a robot') ||
+        body.contains('cf-challenge')) {
+      return 'The court website is asking for human verification. Open it in a browser once, then retry.';
+    }
+    return null;
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -1203,18 +960,20 @@ class CourtSyncService {
     'Accept-Language': 'en-US,en;q=0.5',
   };
 
-  String? _extractCsrfToken(String html) {
-    final re = RegExp(
-      r"""<input[^>]*name=["'](?:csrf_test_name|ci_csrf_token)["'][^>]*value=["'](.*?)["']""",
-      caseSensitive: false,
-    );
-    return re.firstMatch(html)?.group(1);
+  static int? _asInt(Object? v) {
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return int.tryParse(v?.toString() ?? '');
+  }
+
+  static String? _str(Object? v) {
+    final s = v?.toString().trim();
+    return (s == null || s.isEmpty || s == 'null') ? null : s;
   }
 
   String? _parseDateToIso(String raw) {
     if (raw.isEmpty) return null;
     raw = raw.trim();
-
     if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(raw)) return raw;
 
     final slashDash = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$');
@@ -1222,39 +981,22 @@ class CourtSyncService {
     if (m != null) {
       final d = m.group(1)!.padLeft(2, '0');
       final mo = m.group(2)!.padLeft(2, '0');
-      final y = m.group(3)!;
-      return '$y-$mo-$d';
+      return '${m.group(3)}-$mo-$d';
     }
 
-    final monthNames = {
-      'jan': '01',
-      'feb': '02',
-      'mar': '03',
-      'apr': '04',
-      'may': '05',
-      'jun': '06',
-      'jul': '07',
-      'aug': '08',
-      'sep': '09',
-      'oct': '10',
-      'nov': '11',
-      'dec': '12',
+    const monthNames = {
+      'jan': '01', 'feb': '02', 'mar': '03', 'apr': '04', 'may': '05',
+      'jun': '06', 'jul': '07', 'aug': '08', 'sep': '09', 'oct': '10',
+      'nov': '11', 'dec': '12',
     };
     final monthRe = RegExp(r'^(\d{1,2})[- ]([a-zA-Z]{3})[- ](\d{4})$');
     m = monthRe.firstMatch(raw);
     if (m != null) {
       final d = m.group(1)!.padLeft(2, '0');
       final mo = monthNames[m.group(2)!.toLowerCase()] ?? '01';
-      final y = m.group(3)!;
-      return '$y-$mo-$d';
+      return '${m.group(3)}-$mo-$d';
     }
-
     return null;
-  }
-
-  String _todayIso() {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   }
 
   String _todayDdMmYyyy() {
