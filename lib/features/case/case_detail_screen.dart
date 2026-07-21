@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../database/app_database.dart';
 import '../../services/hearing_reminder_service.dart';
@@ -75,6 +78,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
   }
 
   Future<void> _delete() async {
+    HapticFeedback.mediumImpact();
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -180,6 +184,11 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
       actions: _tabController.index == 0
           ? [
               IconButton(
+                onPressed: _share,
+                icon: const Icon(Icons.share_outlined),
+                tooltip: 'Share summary',
+              ),
+              IconButton(
                 onPressed: _edit,
                 icon: const Icon(Icons.edit),
                 tooltip: 'Edit',
@@ -192,6 +201,44 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
             ]
           : null,
     );
+  }
+
+  /// Case summary a lawyer can drop into WhatsApp for a client or colleague.
+  Future<void> _share() async {
+    final c = _case;
+    if (c == null) return;
+    HapticFeedback.selectionClick();
+    final hearings = await AppDatabase.instance.getHearingsForCase(c.id);
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final upcoming = hearings.where((h) => h.hearingDate.compareTo(today) >= 0).toList()
+      ..sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
+
+    final lines = <String>[
+      c.title,
+      if (c.registrationNumber != null) 'Case No: ${c.registrationNumber}',
+      if (c.caseType != null) 'Type: ${c.caseType}',
+      'Status: ${c.status}',
+      if (_court != null) 'Court: ${_court!.name}',
+      if (c.bench != null) 'Bench: ${c.bench}',
+      if (upcoming.isNotEmpty)
+        'Next hearing: ${DateFormat(AppConstants.dateFormatPattern).format(DateTime.parse(upcoming.first.hearingDate))}'
+            '${upcoming.first.purpose != null ? ' (${upcoming.first.purpose})' : ''}',
+      '',
+      'Shared via Advocato',
+    ];
+    await Share.share(lines.join('\n'));
+  }
+
+  Future<void> _callClient(String phone) async {
+    HapticFeedback.selectionClick();
+    final uri = Uri(scheme: 'tel', path: phone);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the phone dialer')),
+      );
+    }
   }
 
   Widget _buildTabBar() {
@@ -292,6 +339,18 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
         _section('Client', [
           _row('Name', c.clientName ?? '—'),
           _row('Contact', c.clientPhone ?? '—'),
+          if (c.clientPhone != null && c.clientPhone!.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => _callClient(c.clientPhone!),
+                  icon: const Icon(Icons.call, size: 18),
+                  label: const Text('Call client'),
+                ),
+              ),
+            ),
         ]),
         _section('Court', [
           _row('Court', _court?.name ?? '—'),

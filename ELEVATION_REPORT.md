@@ -48,11 +48,13 @@ You're much further along than a prototype. This is a **mature, well‑architect
 
 These are not criticisms — they're the difference between "works on my 12 test cases" and "60fps with 500 cases in a real practice."
 
-1. **N+1 streams on the Home list.** Each `_CaseCardItem` opens *two* `StreamBuilder`s (`watchHearingsForCase` + `watchDocumentFoldersForCase`) **per card**. With 300 cases that's 600 live SQLite watch‑streams. This is the #1 thing that will cause jank and violate your own "60fps @ 500 cases" requirement. → Precompute "next hearing" + "doc count" in a single joined query (or a denormalized column updated on write) and feed the list one stream.
-2. **`DynamicColor` is on unconditionally.** On Android 12+ your carefully chosen navy/gold brand gets overwritten by the user's wallpaper palette. For an "Apple‑level," recognizable brand, **make Material‑You opt‑in** (a toggle), default OFF, so Advocato always looks like Advocato.
-3. **Court‑sync secrets are hardcoded in the client** (`secKey`, `appKey` extracted from the APK). Fine to prove the concept; **risky to ship at scale** — keys rotate, it violates those portals' implicit terms, and anyone can decompile your APK and abuse the keys under your name. → Move sync behind *your own* thin backend proxy (see §6).
-4. **No auth / no cloud / single device.** A lawyer who changes phones loses everything except a manual JSON file. This blocks trust and blocks monetization.
-5. **Minor lint debt** (`withOpacity` deprecations, an unused `colorScheme`). Trivial, but "polish" means zero analyzer warnings.
+1. ~~**N+1 streams on the Home list.**~~ **FIXED (Phase 1):** Home now feeds from a single joined query (`watchCaseListItems`) — one stream for the whole list.
+2. ~~**`DynamicColor` is on unconditionally.**~~ **FIXED (Phase 1):** Material You is an opt-in toggle in Settings, default OFF; navy/gold brand is the default.
+3. **Court‑sync secrets are hardcoded in the client** (`secKey`, `appKey` extracted from the APK). Fine to prove the concept; **risky to ship at scale** — keys rotate, it violates those portals' implicit terms, and anyone can decompile your APK and abuse the keys under your name. → Move sync behind *your own* thin backend proxy (see §6). **Still open — the #1 pre-scale item.**
+4. **No auth / no cloud / single device.** A lawyer who changes phones loses everything except a manual backup file. This blocks trust and blocks monetization. *(Phase 2 upgraded backups to a zip including documents + profile photo, but cloud sync still needs the backend.)*
+5. ~~**Minor lint debt**~~ **FIXED:** analyzer is at zero issues; keep it there.
+
+**Phase 2 additions (July 2026):** court-sync results are now persisted (`synced_hearings`) with date-change diff detection and "court moved your hearing" notifications; sync results can create or link to local cases (auto-creating the hearing with reminders); every sync attempt is logged (`sync_logs`) with friendly error messages, retry/backoff, and a visible history; stale data auto-syncs on launch (12h, toggleable); post-hearing capture is atomic (outcome templates + schedule-next-hearing in one save, with cross-case double-booking warnings); dashboard has a Today view with quick outcome recording; reminder permissions are surfaced as a health check with inexact-alarm fallback; case deletion now explicitly cascades (runtime FK enforcement was silently off).
 
 ### 1.4 The "Apple gap" — why it's a good app, not yet a *magical* one
 

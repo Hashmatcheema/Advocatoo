@@ -6,6 +6,7 @@ import '../database/app_database.dart';
 import '../utils/constants.dart';
 import 'dashboard_data.dart';
 import 'hearings_this_week_chart.dart';
+import 'today_hearings_sheet.dart';
 
 Future<void> showDashboardSheet(BuildContext context) async {
   final data = await DashboardData.load();
@@ -29,6 +30,16 @@ Future<void> showDashboardSheet(BuildContext context) async {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _TodayCard(
+                    count: data.hearingsThisWeekCounts.isNotEmpty
+                        ? data.hearingsThisWeekCounts.first
+                        : 0,
+                    onTap: () {
+                      Navigator.of(modalContext).pop();
+                      showTodayHearingsSheet(context);
+                    },
+                  ),
+                  const SizedBox(height: 8),
                   _StatTile(label: 'Total cases', value: data.totalCases),
                   const SizedBox(height: 8),
                   _StatTile(label: 'Active cases', value: data.activeCases),
@@ -133,6 +144,62 @@ String _formatHearingDate(Hearing h) {
     }
   }
   return '$dateStr$timeStr • ${h.purpose ?? 'Hearing'}';
+}
+
+/// Entry point to the Today flow: see today's hearings and record outcomes
+/// without leaving the dashboard.
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({required this.count, required this.onTap});
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Card(
+      color: cs.primaryContainer,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.today, color: cs.onPrimaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      count == 0
+                          ? 'No hearings today'
+                          : '$count hearing${count == 1 ? '' : 's'} today',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: cs.onPrimaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      'Tap to review and record outcomes',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: cs.onPrimaryContainer.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: cs.onPrimaryContainer.withValues(alpha: 0.7),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _StatTile extends StatelessWidget {

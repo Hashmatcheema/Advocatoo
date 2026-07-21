@@ -245,7 +245,7 @@ class _ActivityScreenState extends State<ActivityScreen>
             lastSync: _lhcLastSync,
             syncing: _syncingLhc,
             onSync: _syncLhc,
-            color: const Color(0xFF2C3E50),
+            color: cs.primary,
           ),
           const SizedBox(height: 8),
           _syncCard(
@@ -256,7 +256,7 @@ class _ActivityScreenState extends State<ActivityScreen>
             lastSync: _dsjLastSync,
             syncing: _syncingDsj,
             onSync: _syncDsj,
-            color: const Color(0xFF3D7A4A),
+            color: cs.tertiary,
           ),
           const SizedBox(height: 16),
           Padding(
@@ -525,7 +525,13 @@ class _ActivityScreenState extends State<ActivityScreen>
         break;
       case 'document_uploaded':
         icon = Icons.upload_file_outlined;
-        color = const Color(0xFF3D7A4A);
+        color = cs.brightness == Brightness.dark
+            ? const Color(0xFF7FBF8C)
+            : AdvocatoColors.success;
+        break;
+      case 'hearing_updated':
+        icon = Icons.edit_calendar_outlined;
+        color = cs.tertiary;
         break;
       case 'court_sync':
         icon = Icons.sync;

@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
 import 'database/app_database.dart';
+import 'services/court_sync_service.dart';
 import 'services/database_seeder.dart';
 import 'services/notification_service.dart';
 import 'services/theme_service.dart';
@@ -69,6 +73,13 @@ class _SplashScreenState extends State<SplashScreen>
         await NotificationService.instance.cancelAll();
       }
     } catch (_) {}
+
+    // Refresh court data in the background when the last sync is stale, so
+    // "court moved your hearing" alerts arrive without a manual sync. Browser
+    // builds skip this (court sites block cross-origin requests).
+    if (!kIsWeb) {
+      unawaited(CourtSyncService.instance.maybeAutoSync());
+    }
 
     final elapsed = stopwatch.elapsed;
     if (elapsed < _minDisplayDuration) {

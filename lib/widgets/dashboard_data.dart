@@ -49,7 +49,15 @@ class DashboardData {
     Hearing? nextHearing;
     String? nextHearingCaseTitle;
     if (upcoming.isNotEmpty) {
-      nextHearing = upcoming.first;
+      // getUpcomingHearings returns rows in table order — sort by date+time
+      // or "next" may be an arbitrary future hearing.
+      final sorted = [...upcoming]
+        ..sort((a, b) {
+          final byDate = a.hearingDate.compareTo(b.hearingDate);
+          if (byDate != 0) return byDate;
+          return (a.hearingTime ?? '99:99').compareTo(b.hearingTime ?? '99:99');
+        });
+      nextHearing = sorted.first;
       final c = await db.getCaseById(nextHearing.caseId);
       nextHearingCaseTitle = c?.title;
     }

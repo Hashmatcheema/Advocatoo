@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../database/app_database.dart';
@@ -62,6 +63,7 @@ class _HearingDetailScreenState extends State<HearingDetailScreen> {
   }
 
   Future<void> _delete() async {
+    HapticFeedback.mediumImpact();
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

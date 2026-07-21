@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../database/app_database.dart';
 import '../../utils/constants.dart';
+import '../../widgets/advocato_empty_state.dart';
 import '../../widgets/feedback_overlay.dart';
 
 class CourtsManagerScreen extends StatelessWidget {
@@ -28,42 +29,11 @@ class CourtsManagerScreen extends StatelessWidget {
           }
           final courts = snapshot.data ?? [];
           if (courts.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: colorScheme.secondaryContainer.withValues(
-                        alpha: 0.3,
-                      ),
-                      borderRadius: BorderRadius.circular(AdvocatoRadius.large),
-                    ),
-                    child: Icon(
-                      Icons.account_balance_outlined,
-                      size: 40,
-                      color: colorScheme.secondary.withValues(alpha: 0.6),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No courts yet',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tap + to add your first court.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ).animate().fadeIn(duration: 300.ms),
-            );
+            return const AdvocatoEmptyState(
+              icon: Icons.account_balance_outlined,
+              message: 'No courts yet',
+              hint: 'Tap + to add your first court.',
+            ).animate().fadeIn(duration: 300.ms);
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),

@@ -52,4 +52,49 @@ void main() {
       await db.close();
     },
   );
+
+  /// v5 → v7 adds synced_hearings + sync_logs and new indexes; existing data
+  /// must survive and the new tables must be usable.
+  test('migration v5 → v7 preserves data and creates sync tables', () async {
+    final connection = await verifier.startAt(5);
+    final db = AppDatabase.forTesting(connection);
+
+    final caseId = await db
+        .into(db.cases)
+        .insert(
+          CasesCompanion.insert(
+            title: 'Pre-migration case',
+            createdAt: '2026-01-01T00:00:00.000',
+            updatedAt: '2026-01-01T00:00:00.000',
+          ),
+        );
+
+    await verifier.migrateAndValidate(db, 7);
+
+    // Old data survived.
+    final fetched = await db.getCaseById(caseId);
+    expect(fetched?.title, 'Pre-migration case');
+
+    // New tables are usable.
+    final syncedId = await db.insertSyncedHearing(
+      SyncedHearingsCompanion.insert(
+        source: 'lhc',
+        caseTitle: 'Migrated sync row',
+        firstSeenAt: '2026-07-22T00:00:00.000',
+        lastSeenAt: '2026-07-22T00:00:00.000',
+      ),
+    );
+    expect(syncedId, greaterThan(0));
+
+    final logId = await db.insertSyncLog(
+      SyncLogsCompanion.insert(
+        source: 'lhc',
+        ranAt: '2026-07-22T00:00:00.000',
+        success: true,
+      ),
+    );
+    expect(logId, greaterThan(0));
+
+    await db.close();
+  });
 }

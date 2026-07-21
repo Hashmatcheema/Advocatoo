@@ -82,6 +82,48 @@ class NotificationHistory extends Table {
   TextColumn get summary => text()();
 }
 
+/// Court-sync results persisted locally so they survive navigation, can be
+/// diffed against later syncs, and can be linked to (or turned into) cases.
+class SyncedHearings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get source => text()(); // 'lhc' | 'dsjPunjab'
+  TextColumn get caseTitle => text()();
+  TextColumn get caseNumber => text().nullable()();
+  TextColumn get courtName => text().nullable()();
+  TextColumn get judgeName => text().nullable()();
+  TextColumn get nextHearingDate => text().nullable()(); // ISO date
+  // Set when a re-sync sees a different next date than we had stored — this is
+  // the "court moved your hearing" signal.
+  TextColumn get previousHearingDate => text().nullable()();
+  TextColumn get nextHearingPurpose => text().nullable()();
+  TextColumn get lastOutcome => text().nullable()();
+  TextColumn get firNumber => text().nullable()();
+  TextColumn get offence => text().nullable()();
+  TextColumn get policeStation => text().nullable()();
+  TextColumn get partyName => text().nullable()();
+  TextColumn get lawyerName => text().nullable()();
+  TextColumn get judgmentDate => text().nullable()();
+  TextColumn get judgmentUrl => text().nullable()();
+  IntColumn get linkedCaseId =>
+      integer().nullable().references(Cases, #id, onDelete: KeyAction.setNull)();
+  TextColumn get firstSeenAt => text()(); // ISO datetime
+  TextColumn get lastSeenAt => text()(); // ISO datetime
+  BoolColumn get dateChanged => boolean().withDefault(const Constant(false))();
+}
+
+/// One row per sync attempt so failures leave a visible trail the user can
+/// review and retry from, instead of a dismissed SnackBar.
+class SyncLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get source => text()(); // 'lhc' | 'dsjPunjab'
+  TextColumn get ranAt => text()(); // ISO datetime
+  BoolColumn get success => boolean()();
+  TextColumn get message => text().nullable()();
+  IntColumn get foundCount => integer().withDefault(const Constant(0))();
+  IntColumn get newCount => integer().withDefault(const Constant(0))();
+  IntColumn get changedCount => integer().withDefault(const Constant(0))();
+}
+
 @DriftDatabase(
   tables: [
     Courts,
@@ -91,6 +133,8 @@ class NotificationHistory extends Table {
     DocumentImages,
     ActivityLog,
     NotificationHistory,
+    SyncedHearings,
+    SyncLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -123,7 +167,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -164,6 +208,22 @@ class AppDatabase extends _$AppDatabase {
           "UPDATE courts SET hierarchy = 'District Court' WHERE hierarchy = 'District'",
         );
       }
+      if (from < 7) {
+        await migrator.createTable(syncedHearings);
+        await migrator.createTable(syncLogs);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_synced_hearings_key ON synced_hearings(source, case_number)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_synced_hearings_linked ON synced_hearings(linked_case_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_cases_court_id ON cases(court_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_cases_case_type ON cases(case_type)',
+        );
+      }
     },
   );
 
@@ -186,7 +246,26 @@ class AppDatabase extends _$AppDatabase {
   // Cases
   Future<int> insertCase(CasesCompanion caseRow) => into(cases).insert(caseRow);
   Future<bool> updateCase(Case caseRow) => update(cases).replace(caseRow);
-  Future<int> deleteCase(Case caseRow) => delete(cases).delete(caseRow);
+  /// Deletes a case and all dependent rows in one transaction.
+  ///
+  /// SQLite foreign-key enforcement is not enabled at runtime (and
+  /// ActivityLog's plain FK would block deletes if it were), so the schema's
+  /// `onDelete` clauses never fire — the cascade must be explicit here or
+  /// hearings/folders/images are orphaned.
+  Future<int> deleteCase(Case caseRow) => transaction(() async {
+    final folders = await getDocumentFoldersForCase(caseRow.id);
+    for (final f in folders) {
+      await (delete(documentImages)..where((i) => i.folderId.equals(f.id)))
+          .go();
+    }
+    await (delete(documentFolders)..where((f) => f.caseId.equals(caseRow.id)))
+        .go();
+    await (delete(hearings)..where((h) => h.caseId.equals(caseRow.id))).go();
+    await (update(syncedHearings)
+          ..where((t) => t.linkedCaseId.equals(caseRow.id)))
+        .write(const SyncedHearingsCompanion(linkedCaseId: Value(null)));
+    return delete(cases).delete(caseRow);
+  });
   Future<Case?> getCaseById(int id) =>
       (select(cases)..where((c) => c.id.equals(id))).getSingleOrNull();
   Future<List<Case>> getAllCases() => select(cases).get();
@@ -458,4 +537,71 @@ class AppDatabase extends _$AppDatabase {
             ..orderBy([(t) => OrderingTerm.desc(t.triggeredAt)])
             ..limit(limit))
           .get();
+
+  // Synced hearings (court sync persistence)
+
+  /// Identity of a court record: (source, caseNumber) when the court gave us a
+  /// case number, else (source, caseTitle) as a fallback.
+  Future<SyncedHearing?> getSyncedHearingByKey(
+    String source,
+    String? caseNumber,
+    String caseTitle,
+  ) {
+    final query = select(syncedHearings)
+      ..where((t) {
+        final bySource = t.source.equals(source);
+        if (caseNumber != null && caseNumber.isNotEmpty) {
+          return bySource & t.caseNumber.equals(caseNumber);
+        }
+        return bySource & t.caseTitle.equals(caseTitle);
+      })
+      ..limit(1);
+    return query.getSingleOrNull();
+  }
+
+  Future<int> insertSyncedHearing(SyncedHearingsCompanion row) =>
+      into(syncedHearings).insert(row);
+  Future<bool> updateSyncedHearing(SyncedHearing row) =>
+      update(syncedHearings).replace(row);
+  Future<int> deleteSyncedHearing(SyncedHearing row) =>
+      delete(syncedHearings).delete(row);
+  Future<SyncedHearing?> getSyncedHearingById(int id) =>
+      (select(syncedHearings)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Stream<List<SyncedHearing>> watchSyncedHearings({String? source}) {
+    final query = select(syncedHearings)
+      ..orderBy([
+        (t) => OrderingTerm.desc(t.dateChanged),
+        (t) => OrderingTerm(expression: t.nextHearingDate),
+      ]);
+    if (source != null) {
+      query.where((t) => t.source.equals(source));
+    }
+    return query.watch();
+  }
+
+  Future<List<SyncedHearing>> getChangedSyncedHearings() =>
+      (select(syncedHearings)..where((t) => t.dateChanged.equals(true))).get();
+
+  Future<void> linkSyncedHearingToCase(int syncedHearingId, int? caseId) =>
+      (update(syncedHearings)..where((t) => t.id.equals(syncedHearingId)))
+          .write(SyncedHearingsCompanion(linkedCaseId: Value(caseId)));
+
+  Future<void> acknowledgeSyncedHearingChange(int syncedHearingId) =>
+      (update(syncedHearings)..where((t) => t.id.equals(syncedHearingId)))
+          .write(const SyncedHearingsCompanion(dateChanged: Value(false)));
+
+  // Sync logs
+  Future<int> insertSyncLog(SyncLogsCompanion entry) =>
+      into(syncLogs).insert(entry);
+  Future<List<SyncLog>> getRecentSyncLogs({int limit = 20}) =>
+      (select(syncLogs)
+            ..orderBy([(t) => OrderingTerm.desc(t.ranAt)])
+            ..limit(limit))
+          .get();
+  Stream<List<SyncLog>> watchRecentSyncLogs({int limit = 20}) =>
+      (select(syncLogs)
+            ..orderBy([(t) => OrderingTerm.desc(t.ranAt)])
+            ..limit(limit))
+          .watch();
 }

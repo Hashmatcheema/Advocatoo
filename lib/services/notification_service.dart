@@ -7,6 +7,20 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import '../database/app_database.dart';
 import '../utils/constants.dart';
 
+/// Snapshot of whether reminders can actually fire on this device.
+/// Surfaced in Settings so scheduling failures are never silent.
+class ReminderHealth {
+  const ReminderHealth({
+    required this.notificationsGranted,
+    required this.exactAlarmsGranted,
+  });
+
+  final bool notificationsGranted;
+  final bool exactAlarmsGranted;
+
+  bool get ok => notificationsGranted && exactAlarmsGranted;
+}
+
 /// Schedules daily reminder at 07:00 (Mon–Sat) with next 7 days' hearings.
 /// Requires [NotificationService.init] and [NotificationService.scheduleDailyReminders] after DB is ready.
 class NotificationService {
@@ -58,6 +72,87 @@ class NotificationService {
     return granted ?? false;
   }
 
+  /// Ask the user to allow exact alarms (Android 12+ system screen).
+  Future<void> requestExactAlarmsPermission() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    try {
+      await android?.requestExactAlarmsPermission();
+    } catch (_) {}
+  }
+
+  /// Current permission state for reminders. Non-Android platforms report
+  /// healthy — the limits there are handled by the OS prompt at init.
+  Future<ReminderHealth> checkHealth() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return const ReminderHealth(
+        notificationsGranted: true,
+        exactAlarmsGranted: true,
+      );
+    }
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) {
+      return const ReminderHealth(
+        notificationsGranted: false,
+        exactAlarmsGranted: false,
+      );
+    }
+    bool notifications = false;
+    bool exact = false;
+    try {
+      notifications = await android.areNotificationsEnabled() ?? false;
+    } catch (_) {}
+    try {
+      exact = await android.canScheduleExactNotifications() ?? false;
+    } catch (_) {}
+    return ReminderHealth(
+      notificationsGranted: notifications,
+      exactAlarmsGranted: exact,
+    );
+  }
+
+  /// zonedSchedule with graceful degradation: when exact alarms are blocked
+  /// (Android 12+ setting, OEM battery savers) fall back to an inexact alarm
+  /// instead of silently dropping the reminder.
+  Future<void> _zonedScheduleWithFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails details,
+  }) async {
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      );
+    } catch (_) {
+      try {
+        await _plugin.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: scheduledDate,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } catch (_) {
+        // Both modes failed (permission fully revoked); Settings' health row
+        // is the user-visible signal for this state.
+      }
+    }
+  }
+
   /// Cancel all pending reminders.
   Future<void> cancelAll() async {
     if (kIsWeb) return;
@@ -107,19 +202,37 @@ class NotificationService {
       iOS: iosDetails,
     );
 
+    await _zonedScheduleWithFallback(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: scheduledDate,
+      details: details,
+    );
+  }
+
+  /// Show an immediate notification (court-sync change alerts).
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    if (kIsWeb || !_initialized) return;
+    const androidDetails = AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: 'Hearing reminders',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+    const iosDetails = DarwinNotificationDetails();
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
     try {
-      await _plugin.zonedSchedule(
-        id: id,
-        title: title,
-        body: body,
-        scheduledDate: scheduledDate,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      );
-    } catch (_) {
-      // Exact alarms may be unavailable; fail quietly so saving a hearing
-      // never breaks because of a scheduling permission.
-    }
+      await _plugin.show(id: id, title: title, body: body, notificationDetails: details);
+    } catch (_) {}
   }
 
   /// Build summary of hearings from [fromIso] to [toIso] (inclusive).
@@ -198,15 +311,14 @@ class NotificationService {
         iOS: iosDetails,
       );
 
-      await _plugin.zonedSchedule(
+      await _zonedScheduleWithFallback(
         id: _reminderId + i,
         title: 'Advocato Reminder',
         body: summary.length > 200
             ? '${summary.substring(0, 197)}...'
             : summary,
         scheduledDate: scheduledDate,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        details: details,
       );
 
       await db.insertNotificationHistory(

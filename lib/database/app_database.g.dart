@@ -3111,9 +3111,1728 @@ class NotificationHistoryCompanion
   }
 }
 
+class $SyncedHearingsTable extends SyncedHearings
+    with TableInfo<$SyncedHearingsTable, SyncedHearing> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncedHearingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _caseTitleMeta = const VerificationMeta(
+    'caseTitle',
+  );
+  @override
+  late final GeneratedColumn<String> caseTitle = GeneratedColumn<String>(
+    'case_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _caseNumberMeta = const VerificationMeta(
+    'caseNumber',
+  );
+  @override
+  late final GeneratedColumn<String> caseNumber = GeneratedColumn<String>(
+    'case_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _courtNameMeta = const VerificationMeta(
+    'courtName',
+  );
+  @override
+  late final GeneratedColumn<String> courtName = GeneratedColumn<String>(
+    'court_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _judgeNameMeta = const VerificationMeta(
+    'judgeName',
+  );
+  @override
+  late final GeneratedColumn<String> judgeName = GeneratedColumn<String>(
+    'judge_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nextHearingDateMeta = const VerificationMeta(
+    'nextHearingDate',
+  );
+  @override
+  late final GeneratedColumn<String> nextHearingDate = GeneratedColumn<String>(
+    'next_hearing_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _previousHearingDateMeta =
+      const VerificationMeta('previousHearingDate');
+  @override
+  late final GeneratedColumn<String> previousHearingDate =
+      GeneratedColumn<String>(
+        'previous_hearing_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _nextHearingPurposeMeta =
+      const VerificationMeta('nextHearingPurpose');
+  @override
+  late final GeneratedColumn<String> nextHearingPurpose =
+      GeneratedColumn<String>(
+        'next_hearing_purpose',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastOutcomeMeta = const VerificationMeta(
+    'lastOutcome',
+  );
+  @override
+  late final GeneratedColumn<String> lastOutcome = GeneratedColumn<String>(
+    'last_outcome',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _firNumberMeta = const VerificationMeta(
+    'firNumber',
+  );
+  @override
+  late final GeneratedColumn<String> firNumber = GeneratedColumn<String>(
+    'fir_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _offenceMeta = const VerificationMeta(
+    'offence',
+  );
+  @override
+  late final GeneratedColumn<String> offence = GeneratedColumn<String>(
+    'offence',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _policeStationMeta = const VerificationMeta(
+    'policeStation',
+  );
+  @override
+  late final GeneratedColumn<String> policeStation = GeneratedColumn<String>(
+    'police_station',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _partyNameMeta = const VerificationMeta(
+    'partyName',
+  );
+  @override
+  late final GeneratedColumn<String> partyName = GeneratedColumn<String>(
+    'party_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lawyerNameMeta = const VerificationMeta(
+    'lawyerName',
+  );
+  @override
+  late final GeneratedColumn<String> lawyerName = GeneratedColumn<String>(
+    'lawyer_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _judgmentDateMeta = const VerificationMeta(
+    'judgmentDate',
+  );
+  @override
+  late final GeneratedColumn<String> judgmentDate = GeneratedColumn<String>(
+    'judgment_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _judgmentUrlMeta = const VerificationMeta(
+    'judgmentUrl',
+  );
+  @override
+  late final GeneratedColumn<String> judgmentUrl = GeneratedColumn<String>(
+    'judgment_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkedCaseIdMeta = const VerificationMeta(
+    'linkedCaseId',
+  );
+  @override
+  late final GeneratedColumn<int> linkedCaseId = GeneratedColumn<int>(
+    'linked_case_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cases (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _firstSeenAtMeta = const VerificationMeta(
+    'firstSeenAt',
+  );
+  @override
+  late final GeneratedColumn<String> firstSeenAt = GeneratedColumn<String>(
+    'first_seen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastSeenAtMeta = const VerificationMeta(
+    'lastSeenAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSeenAt = GeneratedColumn<String>(
+    'last_seen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateChangedMeta = const VerificationMeta(
+    'dateChanged',
+  );
+  @override
+  late final GeneratedColumn<bool> dateChanged = GeneratedColumn<bool>(
+    'date_changed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("date_changed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    source,
+    caseTitle,
+    caseNumber,
+    courtName,
+    judgeName,
+    nextHearingDate,
+    previousHearingDate,
+    nextHearingPurpose,
+    lastOutcome,
+    firNumber,
+    offence,
+    policeStation,
+    partyName,
+    lawyerName,
+    judgmentDate,
+    judgmentUrl,
+    linkedCaseId,
+    firstSeenAt,
+    lastSeenAt,
+    dateChanged,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'synced_hearings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncedHearing> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('case_title')) {
+      context.handle(
+        _caseTitleMeta,
+        caseTitle.isAcceptableOrUnknown(data['case_title']!, _caseTitleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_caseTitleMeta);
+    }
+    if (data.containsKey('case_number')) {
+      context.handle(
+        _caseNumberMeta,
+        caseNumber.isAcceptableOrUnknown(data['case_number']!, _caseNumberMeta),
+      );
+    }
+    if (data.containsKey('court_name')) {
+      context.handle(
+        _courtNameMeta,
+        courtName.isAcceptableOrUnknown(data['court_name']!, _courtNameMeta),
+      );
+    }
+    if (data.containsKey('judge_name')) {
+      context.handle(
+        _judgeNameMeta,
+        judgeName.isAcceptableOrUnknown(data['judge_name']!, _judgeNameMeta),
+      );
+    }
+    if (data.containsKey('next_hearing_date')) {
+      context.handle(
+        _nextHearingDateMeta,
+        nextHearingDate.isAcceptableOrUnknown(
+          data['next_hearing_date']!,
+          _nextHearingDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('previous_hearing_date')) {
+      context.handle(
+        _previousHearingDateMeta,
+        previousHearingDate.isAcceptableOrUnknown(
+          data['previous_hearing_date']!,
+          _previousHearingDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_hearing_purpose')) {
+      context.handle(
+        _nextHearingPurposeMeta,
+        nextHearingPurpose.isAcceptableOrUnknown(
+          data['next_hearing_purpose']!,
+          _nextHearingPurposeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_outcome')) {
+      context.handle(
+        _lastOutcomeMeta,
+        lastOutcome.isAcceptableOrUnknown(
+          data['last_outcome']!,
+          _lastOutcomeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fir_number')) {
+      context.handle(
+        _firNumberMeta,
+        firNumber.isAcceptableOrUnknown(data['fir_number']!, _firNumberMeta),
+      );
+    }
+    if (data.containsKey('offence')) {
+      context.handle(
+        _offenceMeta,
+        offence.isAcceptableOrUnknown(data['offence']!, _offenceMeta),
+      );
+    }
+    if (data.containsKey('police_station')) {
+      context.handle(
+        _policeStationMeta,
+        policeStation.isAcceptableOrUnknown(
+          data['police_station']!,
+          _policeStationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('party_name')) {
+      context.handle(
+        _partyNameMeta,
+        partyName.isAcceptableOrUnknown(data['party_name']!, _partyNameMeta),
+      );
+    }
+    if (data.containsKey('lawyer_name')) {
+      context.handle(
+        _lawyerNameMeta,
+        lawyerName.isAcceptableOrUnknown(data['lawyer_name']!, _lawyerNameMeta),
+      );
+    }
+    if (data.containsKey('judgment_date')) {
+      context.handle(
+        _judgmentDateMeta,
+        judgmentDate.isAcceptableOrUnknown(
+          data['judgment_date']!,
+          _judgmentDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('judgment_url')) {
+      context.handle(
+        _judgmentUrlMeta,
+        judgmentUrl.isAcceptableOrUnknown(
+          data['judgment_url']!,
+          _judgmentUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_case_id')) {
+      context.handle(
+        _linkedCaseIdMeta,
+        linkedCaseId.isAcceptableOrUnknown(
+          data['linked_case_id']!,
+          _linkedCaseIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('first_seen_at')) {
+      context.handle(
+        _firstSeenAtMeta,
+        firstSeenAt.isAcceptableOrUnknown(
+          data['first_seen_at']!,
+          _firstSeenAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_firstSeenAtMeta);
+    }
+    if (data.containsKey('last_seen_at')) {
+      context.handle(
+        _lastSeenAtMeta,
+        lastSeenAt.isAcceptableOrUnknown(
+          data['last_seen_at']!,
+          _lastSeenAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastSeenAtMeta);
+    }
+    if (data.containsKey('date_changed')) {
+      context.handle(
+        _dateChangedMeta,
+        dateChanged.isAcceptableOrUnknown(
+          data['date_changed']!,
+          _dateChangedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncedHearing map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncedHearing(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      caseTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}case_title'],
+      )!,
+      caseNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}case_number'],
+      ),
+      courtName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}court_name'],
+      ),
+      judgeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}judge_name'],
+      ),
+      nextHearingDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_hearing_date'],
+      ),
+      previousHearingDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}previous_hearing_date'],
+      ),
+      nextHearingPurpose: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_hearing_purpose'],
+      ),
+      lastOutcome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_outcome'],
+      ),
+      firNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fir_number'],
+      ),
+      offence: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}offence'],
+      ),
+      policeStation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}police_station'],
+      ),
+      partyName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}party_name'],
+      ),
+      lawyerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lawyer_name'],
+      ),
+      judgmentDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}judgment_date'],
+      ),
+      judgmentUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}judgment_url'],
+      ),
+      linkedCaseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}linked_case_id'],
+      ),
+      firstSeenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}first_seen_at'],
+      )!,
+      lastSeenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_seen_at'],
+      )!,
+      dateChanged: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}date_changed'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncedHearingsTable createAlias(String alias) {
+    return $SyncedHearingsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncedHearing extends DataClass implements Insertable<SyncedHearing> {
+  final int id;
+  final String source;
+  final String caseTitle;
+  final String? caseNumber;
+  final String? courtName;
+  final String? judgeName;
+  final String? nextHearingDate;
+  final String? previousHearingDate;
+  final String? nextHearingPurpose;
+  final String? lastOutcome;
+  final String? firNumber;
+  final String? offence;
+  final String? policeStation;
+  final String? partyName;
+  final String? lawyerName;
+  final String? judgmentDate;
+  final String? judgmentUrl;
+  final int? linkedCaseId;
+  final String firstSeenAt;
+  final String lastSeenAt;
+  final bool dateChanged;
+  const SyncedHearing({
+    required this.id,
+    required this.source,
+    required this.caseTitle,
+    this.caseNumber,
+    this.courtName,
+    this.judgeName,
+    this.nextHearingDate,
+    this.previousHearingDate,
+    this.nextHearingPurpose,
+    this.lastOutcome,
+    this.firNumber,
+    this.offence,
+    this.policeStation,
+    this.partyName,
+    this.lawyerName,
+    this.judgmentDate,
+    this.judgmentUrl,
+    this.linkedCaseId,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.dateChanged,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['source'] = Variable<String>(source);
+    map['case_title'] = Variable<String>(caseTitle);
+    if (!nullToAbsent || caseNumber != null) {
+      map['case_number'] = Variable<String>(caseNumber);
+    }
+    if (!nullToAbsent || courtName != null) {
+      map['court_name'] = Variable<String>(courtName);
+    }
+    if (!nullToAbsent || judgeName != null) {
+      map['judge_name'] = Variable<String>(judgeName);
+    }
+    if (!nullToAbsent || nextHearingDate != null) {
+      map['next_hearing_date'] = Variable<String>(nextHearingDate);
+    }
+    if (!nullToAbsent || previousHearingDate != null) {
+      map['previous_hearing_date'] = Variable<String>(previousHearingDate);
+    }
+    if (!nullToAbsent || nextHearingPurpose != null) {
+      map['next_hearing_purpose'] = Variable<String>(nextHearingPurpose);
+    }
+    if (!nullToAbsent || lastOutcome != null) {
+      map['last_outcome'] = Variable<String>(lastOutcome);
+    }
+    if (!nullToAbsent || firNumber != null) {
+      map['fir_number'] = Variable<String>(firNumber);
+    }
+    if (!nullToAbsent || offence != null) {
+      map['offence'] = Variable<String>(offence);
+    }
+    if (!nullToAbsent || policeStation != null) {
+      map['police_station'] = Variable<String>(policeStation);
+    }
+    if (!nullToAbsent || partyName != null) {
+      map['party_name'] = Variable<String>(partyName);
+    }
+    if (!nullToAbsent || lawyerName != null) {
+      map['lawyer_name'] = Variable<String>(lawyerName);
+    }
+    if (!nullToAbsent || judgmentDate != null) {
+      map['judgment_date'] = Variable<String>(judgmentDate);
+    }
+    if (!nullToAbsent || judgmentUrl != null) {
+      map['judgment_url'] = Variable<String>(judgmentUrl);
+    }
+    if (!nullToAbsent || linkedCaseId != null) {
+      map['linked_case_id'] = Variable<int>(linkedCaseId);
+    }
+    map['first_seen_at'] = Variable<String>(firstSeenAt);
+    map['last_seen_at'] = Variable<String>(lastSeenAt);
+    map['date_changed'] = Variable<bool>(dateChanged);
+    return map;
+  }
+
+  SyncedHearingsCompanion toCompanion(bool nullToAbsent) {
+    return SyncedHearingsCompanion(
+      id: Value(id),
+      source: Value(source),
+      caseTitle: Value(caseTitle),
+      caseNumber: caseNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(caseNumber),
+      courtName: courtName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(courtName),
+      judgeName: judgeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(judgeName),
+      nextHearingDate: nextHearingDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextHearingDate),
+      previousHearingDate: previousHearingDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(previousHearingDate),
+      nextHearingPurpose: nextHearingPurpose == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextHearingPurpose),
+      lastOutcome: lastOutcome == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastOutcome),
+      firNumber: firNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firNumber),
+      offence: offence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(offence),
+      policeStation: policeStation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(policeStation),
+      partyName: partyName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(partyName),
+      lawyerName: lawyerName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lawyerName),
+      judgmentDate: judgmentDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(judgmentDate),
+      judgmentUrl: judgmentUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(judgmentUrl),
+      linkedCaseId: linkedCaseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedCaseId),
+      firstSeenAt: Value(firstSeenAt),
+      lastSeenAt: Value(lastSeenAt),
+      dateChanged: Value(dateChanged),
+    );
+  }
+
+  factory SyncedHearing.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncedHearing(
+      id: serializer.fromJson<int>(json['id']),
+      source: serializer.fromJson<String>(json['source']),
+      caseTitle: serializer.fromJson<String>(json['caseTitle']),
+      caseNumber: serializer.fromJson<String?>(json['caseNumber']),
+      courtName: serializer.fromJson<String?>(json['courtName']),
+      judgeName: serializer.fromJson<String?>(json['judgeName']),
+      nextHearingDate: serializer.fromJson<String?>(json['nextHearingDate']),
+      previousHearingDate: serializer.fromJson<String?>(
+        json['previousHearingDate'],
+      ),
+      nextHearingPurpose: serializer.fromJson<String?>(
+        json['nextHearingPurpose'],
+      ),
+      lastOutcome: serializer.fromJson<String?>(json['lastOutcome']),
+      firNumber: serializer.fromJson<String?>(json['firNumber']),
+      offence: serializer.fromJson<String?>(json['offence']),
+      policeStation: serializer.fromJson<String?>(json['policeStation']),
+      partyName: serializer.fromJson<String?>(json['partyName']),
+      lawyerName: serializer.fromJson<String?>(json['lawyerName']),
+      judgmentDate: serializer.fromJson<String?>(json['judgmentDate']),
+      judgmentUrl: serializer.fromJson<String?>(json['judgmentUrl']),
+      linkedCaseId: serializer.fromJson<int?>(json['linkedCaseId']),
+      firstSeenAt: serializer.fromJson<String>(json['firstSeenAt']),
+      lastSeenAt: serializer.fromJson<String>(json['lastSeenAt']),
+      dateChanged: serializer.fromJson<bool>(json['dateChanged']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'source': serializer.toJson<String>(source),
+      'caseTitle': serializer.toJson<String>(caseTitle),
+      'caseNumber': serializer.toJson<String?>(caseNumber),
+      'courtName': serializer.toJson<String?>(courtName),
+      'judgeName': serializer.toJson<String?>(judgeName),
+      'nextHearingDate': serializer.toJson<String?>(nextHearingDate),
+      'previousHearingDate': serializer.toJson<String?>(previousHearingDate),
+      'nextHearingPurpose': serializer.toJson<String?>(nextHearingPurpose),
+      'lastOutcome': serializer.toJson<String?>(lastOutcome),
+      'firNumber': serializer.toJson<String?>(firNumber),
+      'offence': serializer.toJson<String?>(offence),
+      'policeStation': serializer.toJson<String?>(policeStation),
+      'partyName': serializer.toJson<String?>(partyName),
+      'lawyerName': serializer.toJson<String?>(lawyerName),
+      'judgmentDate': serializer.toJson<String?>(judgmentDate),
+      'judgmentUrl': serializer.toJson<String?>(judgmentUrl),
+      'linkedCaseId': serializer.toJson<int?>(linkedCaseId),
+      'firstSeenAt': serializer.toJson<String>(firstSeenAt),
+      'lastSeenAt': serializer.toJson<String>(lastSeenAt),
+      'dateChanged': serializer.toJson<bool>(dateChanged),
+    };
+  }
+
+  SyncedHearing copyWith({
+    int? id,
+    String? source,
+    String? caseTitle,
+    Value<String?> caseNumber = const Value.absent(),
+    Value<String?> courtName = const Value.absent(),
+    Value<String?> judgeName = const Value.absent(),
+    Value<String?> nextHearingDate = const Value.absent(),
+    Value<String?> previousHearingDate = const Value.absent(),
+    Value<String?> nextHearingPurpose = const Value.absent(),
+    Value<String?> lastOutcome = const Value.absent(),
+    Value<String?> firNumber = const Value.absent(),
+    Value<String?> offence = const Value.absent(),
+    Value<String?> policeStation = const Value.absent(),
+    Value<String?> partyName = const Value.absent(),
+    Value<String?> lawyerName = const Value.absent(),
+    Value<String?> judgmentDate = const Value.absent(),
+    Value<String?> judgmentUrl = const Value.absent(),
+    Value<int?> linkedCaseId = const Value.absent(),
+    String? firstSeenAt,
+    String? lastSeenAt,
+    bool? dateChanged,
+  }) => SyncedHearing(
+    id: id ?? this.id,
+    source: source ?? this.source,
+    caseTitle: caseTitle ?? this.caseTitle,
+    caseNumber: caseNumber.present ? caseNumber.value : this.caseNumber,
+    courtName: courtName.present ? courtName.value : this.courtName,
+    judgeName: judgeName.present ? judgeName.value : this.judgeName,
+    nextHearingDate: nextHearingDate.present
+        ? nextHearingDate.value
+        : this.nextHearingDate,
+    previousHearingDate: previousHearingDate.present
+        ? previousHearingDate.value
+        : this.previousHearingDate,
+    nextHearingPurpose: nextHearingPurpose.present
+        ? nextHearingPurpose.value
+        : this.nextHearingPurpose,
+    lastOutcome: lastOutcome.present ? lastOutcome.value : this.lastOutcome,
+    firNumber: firNumber.present ? firNumber.value : this.firNumber,
+    offence: offence.present ? offence.value : this.offence,
+    policeStation: policeStation.present
+        ? policeStation.value
+        : this.policeStation,
+    partyName: partyName.present ? partyName.value : this.partyName,
+    lawyerName: lawyerName.present ? lawyerName.value : this.lawyerName,
+    judgmentDate: judgmentDate.present ? judgmentDate.value : this.judgmentDate,
+    judgmentUrl: judgmentUrl.present ? judgmentUrl.value : this.judgmentUrl,
+    linkedCaseId: linkedCaseId.present ? linkedCaseId.value : this.linkedCaseId,
+    firstSeenAt: firstSeenAt ?? this.firstSeenAt,
+    lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+    dateChanged: dateChanged ?? this.dateChanged,
+  );
+  SyncedHearing copyWithCompanion(SyncedHearingsCompanion data) {
+    return SyncedHearing(
+      id: data.id.present ? data.id.value : this.id,
+      source: data.source.present ? data.source.value : this.source,
+      caseTitle: data.caseTitle.present ? data.caseTitle.value : this.caseTitle,
+      caseNumber: data.caseNumber.present
+          ? data.caseNumber.value
+          : this.caseNumber,
+      courtName: data.courtName.present ? data.courtName.value : this.courtName,
+      judgeName: data.judgeName.present ? data.judgeName.value : this.judgeName,
+      nextHearingDate: data.nextHearingDate.present
+          ? data.nextHearingDate.value
+          : this.nextHearingDate,
+      previousHearingDate: data.previousHearingDate.present
+          ? data.previousHearingDate.value
+          : this.previousHearingDate,
+      nextHearingPurpose: data.nextHearingPurpose.present
+          ? data.nextHearingPurpose.value
+          : this.nextHearingPurpose,
+      lastOutcome: data.lastOutcome.present
+          ? data.lastOutcome.value
+          : this.lastOutcome,
+      firNumber: data.firNumber.present ? data.firNumber.value : this.firNumber,
+      offence: data.offence.present ? data.offence.value : this.offence,
+      policeStation: data.policeStation.present
+          ? data.policeStation.value
+          : this.policeStation,
+      partyName: data.partyName.present ? data.partyName.value : this.partyName,
+      lawyerName: data.lawyerName.present
+          ? data.lawyerName.value
+          : this.lawyerName,
+      judgmentDate: data.judgmentDate.present
+          ? data.judgmentDate.value
+          : this.judgmentDate,
+      judgmentUrl: data.judgmentUrl.present
+          ? data.judgmentUrl.value
+          : this.judgmentUrl,
+      linkedCaseId: data.linkedCaseId.present
+          ? data.linkedCaseId.value
+          : this.linkedCaseId,
+      firstSeenAt: data.firstSeenAt.present
+          ? data.firstSeenAt.value
+          : this.firstSeenAt,
+      lastSeenAt: data.lastSeenAt.present
+          ? data.lastSeenAt.value
+          : this.lastSeenAt,
+      dateChanged: data.dateChanged.present
+          ? data.dateChanged.value
+          : this.dateChanged,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncedHearing(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('caseTitle: $caseTitle, ')
+          ..write('caseNumber: $caseNumber, ')
+          ..write('courtName: $courtName, ')
+          ..write('judgeName: $judgeName, ')
+          ..write('nextHearingDate: $nextHearingDate, ')
+          ..write('previousHearingDate: $previousHearingDate, ')
+          ..write('nextHearingPurpose: $nextHearingPurpose, ')
+          ..write('lastOutcome: $lastOutcome, ')
+          ..write('firNumber: $firNumber, ')
+          ..write('offence: $offence, ')
+          ..write('policeStation: $policeStation, ')
+          ..write('partyName: $partyName, ')
+          ..write('lawyerName: $lawyerName, ')
+          ..write('judgmentDate: $judgmentDate, ')
+          ..write('judgmentUrl: $judgmentUrl, ')
+          ..write('linkedCaseId: $linkedCaseId, ')
+          ..write('firstSeenAt: $firstSeenAt, ')
+          ..write('lastSeenAt: $lastSeenAt, ')
+          ..write('dateChanged: $dateChanged')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    source,
+    caseTitle,
+    caseNumber,
+    courtName,
+    judgeName,
+    nextHearingDate,
+    previousHearingDate,
+    nextHearingPurpose,
+    lastOutcome,
+    firNumber,
+    offence,
+    policeStation,
+    partyName,
+    lawyerName,
+    judgmentDate,
+    judgmentUrl,
+    linkedCaseId,
+    firstSeenAt,
+    lastSeenAt,
+    dateChanged,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncedHearing &&
+          other.id == this.id &&
+          other.source == this.source &&
+          other.caseTitle == this.caseTitle &&
+          other.caseNumber == this.caseNumber &&
+          other.courtName == this.courtName &&
+          other.judgeName == this.judgeName &&
+          other.nextHearingDate == this.nextHearingDate &&
+          other.previousHearingDate == this.previousHearingDate &&
+          other.nextHearingPurpose == this.nextHearingPurpose &&
+          other.lastOutcome == this.lastOutcome &&
+          other.firNumber == this.firNumber &&
+          other.offence == this.offence &&
+          other.policeStation == this.policeStation &&
+          other.partyName == this.partyName &&
+          other.lawyerName == this.lawyerName &&
+          other.judgmentDate == this.judgmentDate &&
+          other.judgmentUrl == this.judgmentUrl &&
+          other.linkedCaseId == this.linkedCaseId &&
+          other.firstSeenAt == this.firstSeenAt &&
+          other.lastSeenAt == this.lastSeenAt &&
+          other.dateChanged == this.dateChanged);
+}
+
+class SyncedHearingsCompanion extends UpdateCompanion<SyncedHearing> {
+  final Value<int> id;
+  final Value<String> source;
+  final Value<String> caseTitle;
+  final Value<String?> caseNumber;
+  final Value<String?> courtName;
+  final Value<String?> judgeName;
+  final Value<String?> nextHearingDate;
+  final Value<String?> previousHearingDate;
+  final Value<String?> nextHearingPurpose;
+  final Value<String?> lastOutcome;
+  final Value<String?> firNumber;
+  final Value<String?> offence;
+  final Value<String?> policeStation;
+  final Value<String?> partyName;
+  final Value<String?> lawyerName;
+  final Value<String?> judgmentDate;
+  final Value<String?> judgmentUrl;
+  final Value<int?> linkedCaseId;
+  final Value<String> firstSeenAt;
+  final Value<String> lastSeenAt;
+  final Value<bool> dateChanged;
+  const SyncedHearingsCompanion({
+    this.id = const Value.absent(),
+    this.source = const Value.absent(),
+    this.caseTitle = const Value.absent(),
+    this.caseNumber = const Value.absent(),
+    this.courtName = const Value.absent(),
+    this.judgeName = const Value.absent(),
+    this.nextHearingDate = const Value.absent(),
+    this.previousHearingDate = const Value.absent(),
+    this.nextHearingPurpose = const Value.absent(),
+    this.lastOutcome = const Value.absent(),
+    this.firNumber = const Value.absent(),
+    this.offence = const Value.absent(),
+    this.policeStation = const Value.absent(),
+    this.partyName = const Value.absent(),
+    this.lawyerName = const Value.absent(),
+    this.judgmentDate = const Value.absent(),
+    this.judgmentUrl = const Value.absent(),
+    this.linkedCaseId = const Value.absent(),
+    this.firstSeenAt = const Value.absent(),
+    this.lastSeenAt = const Value.absent(),
+    this.dateChanged = const Value.absent(),
+  });
+  SyncedHearingsCompanion.insert({
+    this.id = const Value.absent(),
+    required String source,
+    required String caseTitle,
+    this.caseNumber = const Value.absent(),
+    this.courtName = const Value.absent(),
+    this.judgeName = const Value.absent(),
+    this.nextHearingDate = const Value.absent(),
+    this.previousHearingDate = const Value.absent(),
+    this.nextHearingPurpose = const Value.absent(),
+    this.lastOutcome = const Value.absent(),
+    this.firNumber = const Value.absent(),
+    this.offence = const Value.absent(),
+    this.policeStation = const Value.absent(),
+    this.partyName = const Value.absent(),
+    this.lawyerName = const Value.absent(),
+    this.judgmentDate = const Value.absent(),
+    this.judgmentUrl = const Value.absent(),
+    this.linkedCaseId = const Value.absent(),
+    required String firstSeenAt,
+    required String lastSeenAt,
+    this.dateChanged = const Value.absent(),
+  }) : source = Value(source),
+       caseTitle = Value(caseTitle),
+       firstSeenAt = Value(firstSeenAt),
+       lastSeenAt = Value(lastSeenAt);
+  static Insertable<SyncedHearing> custom({
+    Expression<int>? id,
+    Expression<String>? source,
+    Expression<String>? caseTitle,
+    Expression<String>? caseNumber,
+    Expression<String>? courtName,
+    Expression<String>? judgeName,
+    Expression<String>? nextHearingDate,
+    Expression<String>? previousHearingDate,
+    Expression<String>? nextHearingPurpose,
+    Expression<String>? lastOutcome,
+    Expression<String>? firNumber,
+    Expression<String>? offence,
+    Expression<String>? policeStation,
+    Expression<String>? partyName,
+    Expression<String>? lawyerName,
+    Expression<String>? judgmentDate,
+    Expression<String>? judgmentUrl,
+    Expression<int>? linkedCaseId,
+    Expression<String>? firstSeenAt,
+    Expression<String>? lastSeenAt,
+    Expression<bool>? dateChanged,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (source != null) 'source': source,
+      if (caseTitle != null) 'case_title': caseTitle,
+      if (caseNumber != null) 'case_number': caseNumber,
+      if (courtName != null) 'court_name': courtName,
+      if (judgeName != null) 'judge_name': judgeName,
+      if (nextHearingDate != null) 'next_hearing_date': nextHearingDate,
+      if (previousHearingDate != null)
+        'previous_hearing_date': previousHearingDate,
+      if (nextHearingPurpose != null)
+        'next_hearing_purpose': nextHearingPurpose,
+      if (lastOutcome != null) 'last_outcome': lastOutcome,
+      if (firNumber != null) 'fir_number': firNumber,
+      if (offence != null) 'offence': offence,
+      if (policeStation != null) 'police_station': policeStation,
+      if (partyName != null) 'party_name': partyName,
+      if (lawyerName != null) 'lawyer_name': lawyerName,
+      if (judgmentDate != null) 'judgment_date': judgmentDate,
+      if (judgmentUrl != null) 'judgment_url': judgmentUrl,
+      if (linkedCaseId != null) 'linked_case_id': linkedCaseId,
+      if (firstSeenAt != null) 'first_seen_at': firstSeenAt,
+      if (lastSeenAt != null) 'last_seen_at': lastSeenAt,
+      if (dateChanged != null) 'date_changed': dateChanged,
+    });
+  }
+
+  SyncedHearingsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? source,
+    Value<String>? caseTitle,
+    Value<String?>? caseNumber,
+    Value<String?>? courtName,
+    Value<String?>? judgeName,
+    Value<String?>? nextHearingDate,
+    Value<String?>? previousHearingDate,
+    Value<String?>? nextHearingPurpose,
+    Value<String?>? lastOutcome,
+    Value<String?>? firNumber,
+    Value<String?>? offence,
+    Value<String?>? policeStation,
+    Value<String?>? partyName,
+    Value<String?>? lawyerName,
+    Value<String?>? judgmentDate,
+    Value<String?>? judgmentUrl,
+    Value<int?>? linkedCaseId,
+    Value<String>? firstSeenAt,
+    Value<String>? lastSeenAt,
+    Value<bool>? dateChanged,
+  }) {
+    return SyncedHearingsCompanion(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      caseTitle: caseTitle ?? this.caseTitle,
+      caseNumber: caseNumber ?? this.caseNumber,
+      courtName: courtName ?? this.courtName,
+      judgeName: judgeName ?? this.judgeName,
+      nextHearingDate: nextHearingDate ?? this.nextHearingDate,
+      previousHearingDate: previousHearingDate ?? this.previousHearingDate,
+      nextHearingPurpose: nextHearingPurpose ?? this.nextHearingPurpose,
+      lastOutcome: lastOutcome ?? this.lastOutcome,
+      firNumber: firNumber ?? this.firNumber,
+      offence: offence ?? this.offence,
+      policeStation: policeStation ?? this.policeStation,
+      partyName: partyName ?? this.partyName,
+      lawyerName: lawyerName ?? this.lawyerName,
+      judgmentDate: judgmentDate ?? this.judgmentDate,
+      judgmentUrl: judgmentUrl ?? this.judgmentUrl,
+      linkedCaseId: linkedCaseId ?? this.linkedCaseId,
+      firstSeenAt: firstSeenAt ?? this.firstSeenAt,
+      lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+      dateChanged: dateChanged ?? this.dateChanged,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (caseTitle.present) {
+      map['case_title'] = Variable<String>(caseTitle.value);
+    }
+    if (caseNumber.present) {
+      map['case_number'] = Variable<String>(caseNumber.value);
+    }
+    if (courtName.present) {
+      map['court_name'] = Variable<String>(courtName.value);
+    }
+    if (judgeName.present) {
+      map['judge_name'] = Variable<String>(judgeName.value);
+    }
+    if (nextHearingDate.present) {
+      map['next_hearing_date'] = Variable<String>(nextHearingDate.value);
+    }
+    if (previousHearingDate.present) {
+      map['previous_hearing_date'] = Variable<String>(
+        previousHearingDate.value,
+      );
+    }
+    if (nextHearingPurpose.present) {
+      map['next_hearing_purpose'] = Variable<String>(nextHearingPurpose.value);
+    }
+    if (lastOutcome.present) {
+      map['last_outcome'] = Variable<String>(lastOutcome.value);
+    }
+    if (firNumber.present) {
+      map['fir_number'] = Variable<String>(firNumber.value);
+    }
+    if (offence.present) {
+      map['offence'] = Variable<String>(offence.value);
+    }
+    if (policeStation.present) {
+      map['police_station'] = Variable<String>(policeStation.value);
+    }
+    if (partyName.present) {
+      map['party_name'] = Variable<String>(partyName.value);
+    }
+    if (lawyerName.present) {
+      map['lawyer_name'] = Variable<String>(lawyerName.value);
+    }
+    if (judgmentDate.present) {
+      map['judgment_date'] = Variable<String>(judgmentDate.value);
+    }
+    if (judgmentUrl.present) {
+      map['judgment_url'] = Variable<String>(judgmentUrl.value);
+    }
+    if (linkedCaseId.present) {
+      map['linked_case_id'] = Variable<int>(linkedCaseId.value);
+    }
+    if (firstSeenAt.present) {
+      map['first_seen_at'] = Variable<String>(firstSeenAt.value);
+    }
+    if (lastSeenAt.present) {
+      map['last_seen_at'] = Variable<String>(lastSeenAt.value);
+    }
+    if (dateChanged.present) {
+      map['date_changed'] = Variable<bool>(dateChanged.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncedHearingsCompanion(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('caseTitle: $caseTitle, ')
+          ..write('caseNumber: $caseNumber, ')
+          ..write('courtName: $courtName, ')
+          ..write('judgeName: $judgeName, ')
+          ..write('nextHearingDate: $nextHearingDate, ')
+          ..write('previousHearingDate: $previousHearingDate, ')
+          ..write('nextHearingPurpose: $nextHearingPurpose, ')
+          ..write('lastOutcome: $lastOutcome, ')
+          ..write('firNumber: $firNumber, ')
+          ..write('offence: $offence, ')
+          ..write('policeStation: $policeStation, ')
+          ..write('partyName: $partyName, ')
+          ..write('lawyerName: $lawyerName, ')
+          ..write('judgmentDate: $judgmentDate, ')
+          ..write('judgmentUrl: $judgmentUrl, ')
+          ..write('linkedCaseId: $linkedCaseId, ')
+          ..write('firstSeenAt: $firstSeenAt, ')
+          ..write('lastSeenAt: $lastSeenAt, ')
+          ..write('dateChanged: $dateChanged')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncLogsTable extends SyncLogs with TableInfo<$SyncLogsTable, SyncLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ranAtMeta = const VerificationMeta('ranAt');
+  @override
+  late final GeneratedColumn<String> ranAt = GeneratedColumn<String>(
+    'ran_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _successMeta = const VerificationMeta(
+    'success',
+  );
+  @override
+  late final GeneratedColumn<bool> success = GeneratedColumn<bool>(
+    'success',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("success" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _messageMeta = const VerificationMeta(
+    'message',
+  );
+  @override
+  late final GeneratedColumn<String> message = GeneratedColumn<String>(
+    'message',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _foundCountMeta = const VerificationMeta(
+    'foundCount',
+  );
+  @override
+  late final GeneratedColumn<int> foundCount = GeneratedColumn<int>(
+    'found_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _newCountMeta = const VerificationMeta(
+    'newCount',
+  );
+  @override
+  late final GeneratedColumn<int> newCount = GeneratedColumn<int>(
+    'new_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _changedCountMeta = const VerificationMeta(
+    'changedCount',
+  );
+  @override
+  late final GeneratedColumn<int> changedCount = GeneratedColumn<int>(
+    'changed_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    source,
+    ranAt,
+    success,
+    message,
+    foundCount,
+    newCount,
+    changedCount,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('ran_at')) {
+      context.handle(
+        _ranAtMeta,
+        ranAt.isAcceptableOrUnknown(data['ran_at']!, _ranAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ranAtMeta);
+    }
+    if (data.containsKey('success')) {
+      context.handle(
+        _successMeta,
+        success.isAcceptableOrUnknown(data['success']!, _successMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_successMeta);
+    }
+    if (data.containsKey('message')) {
+      context.handle(
+        _messageMeta,
+        message.isAcceptableOrUnknown(data['message']!, _messageMeta),
+      );
+    }
+    if (data.containsKey('found_count')) {
+      context.handle(
+        _foundCountMeta,
+        foundCount.isAcceptableOrUnknown(data['found_count']!, _foundCountMeta),
+      );
+    }
+    if (data.containsKey('new_count')) {
+      context.handle(
+        _newCountMeta,
+        newCount.isAcceptableOrUnknown(data['new_count']!, _newCountMeta),
+      );
+    }
+    if (data.containsKey('changed_count')) {
+      context.handle(
+        _changedCountMeta,
+        changedCount.isAcceptableOrUnknown(
+          data['changed_count']!,
+          _changedCountMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      ranAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ran_at'],
+      )!,
+      success: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}success'],
+      )!,
+      message: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message'],
+      ),
+      foundCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}found_count'],
+      )!,
+      newCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}new_count'],
+      )!,
+      changedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_count'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncLogsTable createAlias(String alias) {
+    return $SyncLogsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncLog extends DataClass implements Insertable<SyncLog> {
+  final int id;
+  final String source;
+  final String ranAt;
+  final bool success;
+  final String? message;
+  final int foundCount;
+  final int newCount;
+  final int changedCount;
+  const SyncLog({
+    required this.id,
+    required this.source,
+    required this.ranAt,
+    required this.success,
+    this.message,
+    required this.foundCount,
+    required this.newCount,
+    required this.changedCount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['source'] = Variable<String>(source);
+    map['ran_at'] = Variable<String>(ranAt);
+    map['success'] = Variable<bool>(success);
+    if (!nullToAbsent || message != null) {
+      map['message'] = Variable<String>(message);
+    }
+    map['found_count'] = Variable<int>(foundCount);
+    map['new_count'] = Variable<int>(newCount);
+    map['changed_count'] = Variable<int>(changedCount);
+    return map;
+  }
+
+  SyncLogsCompanion toCompanion(bool nullToAbsent) {
+    return SyncLogsCompanion(
+      id: Value(id),
+      source: Value(source),
+      ranAt: Value(ranAt),
+      success: Value(success),
+      message: message == null && nullToAbsent
+          ? const Value.absent()
+          : Value(message),
+      foundCount: Value(foundCount),
+      newCount: Value(newCount),
+      changedCount: Value(changedCount),
+    );
+  }
+
+  factory SyncLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncLog(
+      id: serializer.fromJson<int>(json['id']),
+      source: serializer.fromJson<String>(json['source']),
+      ranAt: serializer.fromJson<String>(json['ranAt']),
+      success: serializer.fromJson<bool>(json['success']),
+      message: serializer.fromJson<String?>(json['message']),
+      foundCount: serializer.fromJson<int>(json['foundCount']),
+      newCount: serializer.fromJson<int>(json['newCount']),
+      changedCount: serializer.fromJson<int>(json['changedCount']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'source': serializer.toJson<String>(source),
+      'ranAt': serializer.toJson<String>(ranAt),
+      'success': serializer.toJson<bool>(success),
+      'message': serializer.toJson<String?>(message),
+      'foundCount': serializer.toJson<int>(foundCount),
+      'newCount': serializer.toJson<int>(newCount),
+      'changedCount': serializer.toJson<int>(changedCount),
+    };
+  }
+
+  SyncLog copyWith({
+    int? id,
+    String? source,
+    String? ranAt,
+    bool? success,
+    Value<String?> message = const Value.absent(),
+    int? foundCount,
+    int? newCount,
+    int? changedCount,
+  }) => SyncLog(
+    id: id ?? this.id,
+    source: source ?? this.source,
+    ranAt: ranAt ?? this.ranAt,
+    success: success ?? this.success,
+    message: message.present ? message.value : this.message,
+    foundCount: foundCount ?? this.foundCount,
+    newCount: newCount ?? this.newCount,
+    changedCount: changedCount ?? this.changedCount,
+  );
+  SyncLog copyWithCompanion(SyncLogsCompanion data) {
+    return SyncLog(
+      id: data.id.present ? data.id.value : this.id,
+      source: data.source.present ? data.source.value : this.source,
+      ranAt: data.ranAt.present ? data.ranAt.value : this.ranAt,
+      success: data.success.present ? data.success.value : this.success,
+      message: data.message.present ? data.message.value : this.message,
+      foundCount: data.foundCount.present
+          ? data.foundCount.value
+          : this.foundCount,
+      newCount: data.newCount.present ? data.newCount.value : this.newCount,
+      changedCount: data.changedCount.present
+          ? data.changedCount.value
+          : this.changedCount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncLog(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('ranAt: $ranAt, ')
+          ..write('success: $success, ')
+          ..write('message: $message, ')
+          ..write('foundCount: $foundCount, ')
+          ..write('newCount: $newCount, ')
+          ..write('changedCount: $changedCount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    source,
+    ranAt,
+    success,
+    message,
+    foundCount,
+    newCount,
+    changedCount,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncLog &&
+          other.id == this.id &&
+          other.source == this.source &&
+          other.ranAt == this.ranAt &&
+          other.success == this.success &&
+          other.message == this.message &&
+          other.foundCount == this.foundCount &&
+          other.newCount == this.newCount &&
+          other.changedCount == this.changedCount);
+}
+
+class SyncLogsCompanion extends UpdateCompanion<SyncLog> {
+  final Value<int> id;
+  final Value<String> source;
+  final Value<String> ranAt;
+  final Value<bool> success;
+  final Value<String?> message;
+  final Value<int> foundCount;
+  final Value<int> newCount;
+  final Value<int> changedCount;
+  const SyncLogsCompanion({
+    this.id = const Value.absent(),
+    this.source = const Value.absent(),
+    this.ranAt = const Value.absent(),
+    this.success = const Value.absent(),
+    this.message = const Value.absent(),
+    this.foundCount = const Value.absent(),
+    this.newCount = const Value.absent(),
+    this.changedCount = const Value.absent(),
+  });
+  SyncLogsCompanion.insert({
+    this.id = const Value.absent(),
+    required String source,
+    required String ranAt,
+    required bool success,
+    this.message = const Value.absent(),
+    this.foundCount = const Value.absent(),
+    this.newCount = const Value.absent(),
+    this.changedCount = const Value.absent(),
+  }) : source = Value(source),
+       ranAt = Value(ranAt),
+       success = Value(success);
+  static Insertable<SyncLog> custom({
+    Expression<int>? id,
+    Expression<String>? source,
+    Expression<String>? ranAt,
+    Expression<bool>? success,
+    Expression<String>? message,
+    Expression<int>? foundCount,
+    Expression<int>? newCount,
+    Expression<int>? changedCount,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (source != null) 'source': source,
+      if (ranAt != null) 'ran_at': ranAt,
+      if (success != null) 'success': success,
+      if (message != null) 'message': message,
+      if (foundCount != null) 'found_count': foundCount,
+      if (newCount != null) 'new_count': newCount,
+      if (changedCount != null) 'changed_count': changedCount,
+    });
+  }
+
+  SyncLogsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? source,
+    Value<String>? ranAt,
+    Value<bool>? success,
+    Value<String?>? message,
+    Value<int>? foundCount,
+    Value<int>? newCount,
+    Value<int>? changedCount,
+  }) {
+    return SyncLogsCompanion(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      ranAt: ranAt ?? this.ranAt,
+      success: success ?? this.success,
+      message: message ?? this.message,
+      foundCount: foundCount ?? this.foundCount,
+      newCount: newCount ?? this.newCount,
+      changedCount: changedCount ?? this.changedCount,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (ranAt.present) {
+      map['ran_at'] = Variable<String>(ranAt.value);
+    }
+    if (success.present) {
+      map['success'] = Variable<bool>(success.value);
+    }
+    if (message.present) {
+      map['message'] = Variable<String>(message.value);
+    }
+    if (foundCount.present) {
+      map['found_count'] = Variable<int>(foundCount.value);
+    }
+    if (newCount.present) {
+      map['new_count'] = Variable<int>(newCount.value);
+    }
+    if (changedCount.present) {
+      map['changed_count'] = Variable<int>(changedCount.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('ranAt: $ranAt, ')
+          ..write('success: $success, ')
+          ..write('message: $message, ')
+          ..write('foundCount: $foundCount, ')
+          ..write('newCount: $newCount, ')
+          ..write('changedCount: $changedCount')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
-  // ignore: unused_element - base class constructor for Drift
   _$AppDatabase.connect(DatabaseConnection c) : super.connect(c);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CourtsTable courts = $CourtsTable(this);
@@ -3126,6 +4845,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ActivityLogTable activityLog = $ActivityLogTable(this);
   late final $NotificationHistoryTable notificationHistory =
       $NotificationHistoryTable(this);
+  late final $SyncedHearingsTable syncedHearings = $SyncedHearingsTable(this);
+  late final $SyncLogsTable syncLogs = $SyncLogsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3138,6 +4859,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     documentImages,
     activityLog,
     notificationHistory,
+    syncedHearings,
+    syncLogs,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3161,6 +4884,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('document_images', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cases',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('synced_hearings', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -3554,6 +5284,27 @@ final class $$CasesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$SyncedHearingsTable, List<SyncedHearing>>
+  _syncedHearingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.syncedHearings,
+    aliasName: $_aliasNameGenerator(
+      db.cases.id,
+      db.syncedHearings.linkedCaseId,
+    ),
+  );
+
+  $$SyncedHearingsTableProcessedTableManager get syncedHearingsRefs {
+    final manager = $$SyncedHearingsTableTableManager(
+      $_db,
+      $_db.syncedHearings,
+    ).filter((f) => f.linkedCaseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_syncedHearingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
@@ -3738,6 +5489,31 @@ class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
           }) => $$ActivityLogTableFilterComposer(
             $db: $db,
             $table: $db.activityLog,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> syncedHearingsRefs(
+    Expression<bool> Function($$SyncedHearingsTableFilterComposer f) f,
+  ) {
+    final $$SyncedHearingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.syncedHearings,
+      getReferencedColumn: (t) => t.linkedCaseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncedHearingsTableFilterComposer(
+            $db: $db,
+            $table: $db.syncedHearings,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4039,6 +5815,31 @@ class $$CasesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> syncedHearingsRefs<T extends Object>(
+    Expression<T> Function($$SyncedHearingsTableAnnotationComposer a) f,
+  ) {
+    final $$SyncedHearingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.syncedHearings,
+      getReferencedColumn: (t) => t.linkedCaseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncedHearingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.syncedHearings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CasesTableTableManager
@@ -4059,6 +5860,7 @@ class $$CasesTableTableManager
             bool hearingsRefs,
             bool documentFoldersRefs,
             bool activityLogRefs,
+            bool syncedHearingsRefs,
           })
         > {
   $$CasesTableTableManager(_$AppDatabase db, $CasesTable table)
@@ -4164,6 +5966,7 @@ class $$CasesTableTableManager
                 hearingsRefs = false,
                 documentFoldersRefs = false,
                 activityLogRefs = false,
+                syncedHearingsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4171,6 +5974,7 @@ class $$CasesTableTableManager
                     if (hearingsRefs) db.hearings,
                     if (documentFoldersRefs) db.documentFolders,
                     if (activityLogRefs) db.activityLog,
+                    if (syncedHearingsRefs) db.syncedHearings,
                   ],
                   addJoins:
                       <
@@ -4265,6 +6069,27 @@ class $$CasesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (syncedHearingsRefs)
+                        await $_getPrefetchedData<
+                          Case,
+                          $CasesTable,
+                          SyncedHearing
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._syncedHearingsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).syncedHearingsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.linkedCaseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4290,6 +6115,7 @@ typedef $$CasesTableProcessedTableManager =
         bool hearingsRefs,
         bool documentFoldersRefs,
         bool activityLogRefs,
+        bool syncedHearingsRefs,
       })
     >;
 typedef $$HearingsTableCreateCompanionBuilder =
@@ -5869,6 +7695,903 @@ typedef $$NotificationHistoryTableProcessedTableManager =
       NotificationHistoryData,
       PrefetchHooks Function()
     >;
+typedef $$SyncedHearingsTableCreateCompanionBuilder =
+    SyncedHearingsCompanion Function({
+      Value<int> id,
+      required String source,
+      required String caseTitle,
+      Value<String?> caseNumber,
+      Value<String?> courtName,
+      Value<String?> judgeName,
+      Value<String?> nextHearingDate,
+      Value<String?> previousHearingDate,
+      Value<String?> nextHearingPurpose,
+      Value<String?> lastOutcome,
+      Value<String?> firNumber,
+      Value<String?> offence,
+      Value<String?> policeStation,
+      Value<String?> partyName,
+      Value<String?> lawyerName,
+      Value<String?> judgmentDate,
+      Value<String?> judgmentUrl,
+      Value<int?> linkedCaseId,
+      required String firstSeenAt,
+      required String lastSeenAt,
+      Value<bool> dateChanged,
+    });
+typedef $$SyncedHearingsTableUpdateCompanionBuilder =
+    SyncedHearingsCompanion Function({
+      Value<int> id,
+      Value<String> source,
+      Value<String> caseTitle,
+      Value<String?> caseNumber,
+      Value<String?> courtName,
+      Value<String?> judgeName,
+      Value<String?> nextHearingDate,
+      Value<String?> previousHearingDate,
+      Value<String?> nextHearingPurpose,
+      Value<String?> lastOutcome,
+      Value<String?> firNumber,
+      Value<String?> offence,
+      Value<String?> policeStation,
+      Value<String?> partyName,
+      Value<String?> lawyerName,
+      Value<String?> judgmentDate,
+      Value<String?> judgmentUrl,
+      Value<int?> linkedCaseId,
+      Value<String> firstSeenAt,
+      Value<String> lastSeenAt,
+      Value<bool> dateChanged,
+    });
+
+final class $$SyncedHearingsTableReferences
+    extends BaseReferences<_$AppDatabase, $SyncedHearingsTable, SyncedHearing> {
+  $$SyncedHearingsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CasesTable _linkedCaseIdTable(_$AppDatabase db) =>
+      db.cases.createAlias(
+        $_aliasNameGenerator(db.syncedHearings.linkedCaseId, db.cases.id),
+      );
+
+  $$CasesTableProcessedTableManager? get linkedCaseId {
+    final $_column = $_itemColumn<int>('linked_case_id');
+    if ($_column == null) return null;
+    final manager = $$CasesTableTableManager(
+      $_db,
+      $_db.cases,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_linkedCaseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SyncedHearingsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncedHearingsTable> {
+  $$SyncedHearingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get caseTitle => $composableBuilder(
+    column: $table.caseTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get caseNumber => $composableBuilder(
+    column: $table.caseNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get courtName => $composableBuilder(
+    column: $table.courtName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get judgeName => $composableBuilder(
+    column: $table.judgeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextHearingDate => $composableBuilder(
+    column: $table.nextHearingDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get previousHearingDate => $composableBuilder(
+    column: $table.previousHearingDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextHearingPurpose => $composableBuilder(
+    column: $table.nextHearingPurpose,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastOutcome => $composableBuilder(
+    column: $table.lastOutcome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get firNumber => $composableBuilder(
+    column: $table.firNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get offence => $composableBuilder(
+    column: $table.offence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get policeStation => $composableBuilder(
+    column: $table.policeStation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get partyName => $composableBuilder(
+    column: $table.partyName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lawyerName => $composableBuilder(
+    column: $table.lawyerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get judgmentDate => $composableBuilder(
+    column: $table.judgmentDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get judgmentUrl => $composableBuilder(
+    column: $table.judgmentUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get firstSeenAt => $composableBuilder(
+    column: $table.firstSeenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dateChanged => $composableBuilder(
+    column: $table.dateChanged,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CasesTableFilterComposer get linkedCaseId {
+    final $$CasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedCaseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableFilterComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncedHearingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncedHearingsTable> {
+  $$SyncedHearingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get caseTitle => $composableBuilder(
+    column: $table.caseTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get caseNumber => $composableBuilder(
+    column: $table.caseNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get courtName => $composableBuilder(
+    column: $table.courtName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get judgeName => $composableBuilder(
+    column: $table.judgeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextHearingDate => $composableBuilder(
+    column: $table.nextHearingDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get previousHearingDate => $composableBuilder(
+    column: $table.previousHearingDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextHearingPurpose => $composableBuilder(
+    column: $table.nextHearingPurpose,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastOutcome => $composableBuilder(
+    column: $table.lastOutcome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get firNumber => $composableBuilder(
+    column: $table.firNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get offence => $composableBuilder(
+    column: $table.offence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get policeStation => $composableBuilder(
+    column: $table.policeStation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get partyName => $composableBuilder(
+    column: $table.partyName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lawyerName => $composableBuilder(
+    column: $table.lawyerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get judgmentDate => $composableBuilder(
+    column: $table.judgmentDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get judgmentUrl => $composableBuilder(
+    column: $table.judgmentUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get firstSeenAt => $composableBuilder(
+    column: $table.firstSeenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dateChanged => $composableBuilder(
+    column: $table.dateChanged,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CasesTableOrderingComposer get linkedCaseId {
+    final $$CasesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedCaseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncedHearingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncedHearingsTable> {
+  $$SyncedHearingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get caseTitle =>
+      $composableBuilder(column: $table.caseTitle, builder: (column) => column);
+
+  GeneratedColumn<String> get caseNumber => $composableBuilder(
+    column: $table.caseNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get courtName =>
+      $composableBuilder(column: $table.courtName, builder: (column) => column);
+
+  GeneratedColumn<String> get judgeName =>
+      $composableBuilder(column: $table.judgeName, builder: (column) => column);
+
+  GeneratedColumn<String> get nextHearingDate => $composableBuilder(
+    column: $table.nextHearingDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get previousHearingDate => $composableBuilder(
+    column: $table.previousHearingDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nextHearingPurpose => $composableBuilder(
+    column: $table.nextHearingPurpose,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastOutcome => $composableBuilder(
+    column: $table.lastOutcome,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get firNumber =>
+      $composableBuilder(column: $table.firNumber, builder: (column) => column);
+
+  GeneratedColumn<String> get offence =>
+      $composableBuilder(column: $table.offence, builder: (column) => column);
+
+  GeneratedColumn<String> get policeStation => $composableBuilder(
+    column: $table.policeStation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get partyName =>
+      $composableBuilder(column: $table.partyName, builder: (column) => column);
+
+  GeneratedColumn<String> get lawyerName => $composableBuilder(
+    column: $table.lawyerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get judgmentDate => $composableBuilder(
+    column: $table.judgmentDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get judgmentUrl => $composableBuilder(
+    column: $table.judgmentUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get firstSeenAt => $composableBuilder(
+    column: $table.firstSeenAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get dateChanged => $composableBuilder(
+    column: $table.dateChanged,
+    builder: (column) => column,
+  );
+
+  $$CasesTableAnnotationComposer get linkedCaseId {
+    final $$CasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedCaseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncedHearingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncedHearingsTable,
+          SyncedHearing,
+          $$SyncedHearingsTableFilterComposer,
+          $$SyncedHearingsTableOrderingComposer,
+          $$SyncedHearingsTableAnnotationComposer,
+          $$SyncedHearingsTableCreateCompanionBuilder,
+          $$SyncedHearingsTableUpdateCompanionBuilder,
+          (SyncedHearing, $$SyncedHearingsTableReferences),
+          SyncedHearing,
+          PrefetchHooks Function({bool linkedCaseId})
+        > {
+  $$SyncedHearingsTableTableManager(
+    _$AppDatabase db,
+    $SyncedHearingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncedHearingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncedHearingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncedHearingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> caseTitle = const Value.absent(),
+                Value<String?> caseNumber = const Value.absent(),
+                Value<String?> courtName = const Value.absent(),
+                Value<String?> judgeName = const Value.absent(),
+                Value<String?> nextHearingDate = const Value.absent(),
+                Value<String?> previousHearingDate = const Value.absent(),
+                Value<String?> nextHearingPurpose = const Value.absent(),
+                Value<String?> lastOutcome = const Value.absent(),
+                Value<String?> firNumber = const Value.absent(),
+                Value<String?> offence = const Value.absent(),
+                Value<String?> policeStation = const Value.absent(),
+                Value<String?> partyName = const Value.absent(),
+                Value<String?> lawyerName = const Value.absent(),
+                Value<String?> judgmentDate = const Value.absent(),
+                Value<String?> judgmentUrl = const Value.absent(),
+                Value<int?> linkedCaseId = const Value.absent(),
+                Value<String> firstSeenAt = const Value.absent(),
+                Value<String> lastSeenAt = const Value.absent(),
+                Value<bool> dateChanged = const Value.absent(),
+              }) => SyncedHearingsCompanion(
+                id: id,
+                source: source,
+                caseTitle: caseTitle,
+                caseNumber: caseNumber,
+                courtName: courtName,
+                judgeName: judgeName,
+                nextHearingDate: nextHearingDate,
+                previousHearingDate: previousHearingDate,
+                nextHearingPurpose: nextHearingPurpose,
+                lastOutcome: lastOutcome,
+                firNumber: firNumber,
+                offence: offence,
+                policeStation: policeStation,
+                partyName: partyName,
+                lawyerName: lawyerName,
+                judgmentDate: judgmentDate,
+                judgmentUrl: judgmentUrl,
+                linkedCaseId: linkedCaseId,
+                firstSeenAt: firstSeenAt,
+                lastSeenAt: lastSeenAt,
+                dateChanged: dateChanged,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String source,
+                required String caseTitle,
+                Value<String?> caseNumber = const Value.absent(),
+                Value<String?> courtName = const Value.absent(),
+                Value<String?> judgeName = const Value.absent(),
+                Value<String?> nextHearingDate = const Value.absent(),
+                Value<String?> previousHearingDate = const Value.absent(),
+                Value<String?> nextHearingPurpose = const Value.absent(),
+                Value<String?> lastOutcome = const Value.absent(),
+                Value<String?> firNumber = const Value.absent(),
+                Value<String?> offence = const Value.absent(),
+                Value<String?> policeStation = const Value.absent(),
+                Value<String?> partyName = const Value.absent(),
+                Value<String?> lawyerName = const Value.absent(),
+                Value<String?> judgmentDate = const Value.absent(),
+                Value<String?> judgmentUrl = const Value.absent(),
+                Value<int?> linkedCaseId = const Value.absent(),
+                required String firstSeenAt,
+                required String lastSeenAt,
+                Value<bool> dateChanged = const Value.absent(),
+              }) => SyncedHearingsCompanion.insert(
+                id: id,
+                source: source,
+                caseTitle: caseTitle,
+                caseNumber: caseNumber,
+                courtName: courtName,
+                judgeName: judgeName,
+                nextHearingDate: nextHearingDate,
+                previousHearingDate: previousHearingDate,
+                nextHearingPurpose: nextHearingPurpose,
+                lastOutcome: lastOutcome,
+                firNumber: firNumber,
+                offence: offence,
+                policeStation: policeStation,
+                partyName: partyName,
+                lawyerName: lawyerName,
+                judgmentDate: judgmentDate,
+                judgmentUrl: judgmentUrl,
+                linkedCaseId: linkedCaseId,
+                firstSeenAt: firstSeenAt,
+                lastSeenAt: lastSeenAt,
+                dateChanged: dateChanged,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SyncedHearingsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({linkedCaseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (linkedCaseId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.linkedCaseId,
+                                referencedTable: $$SyncedHearingsTableReferences
+                                    ._linkedCaseIdTable(db),
+                                referencedColumn:
+                                    $$SyncedHearingsTableReferences
+                                        ._linkedCaseIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SyncedHearingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncedHearingsTable,
+      SyncedHearing,
+      $$SyncedHearingsTableFilterComposer,
+      $$SyncedHearingsTableOrderingComposer,
+      $$SyncedHearingsTableAnnotationComposer,
+      $$SyncedHearingsTableCreateCompanionBuilder,
+      $$SyncedHearingsTableUpdateCompanionBuilder,
+      (SyncedHearing, $$SyncedHearingsTableReferences),
+      SyncedHearing,
+      PrefetchHooks Function({bool linkedCaseId})
+    >;
+typedef $$SyncLogsTableCreateCompanionBuilder =
+    SyncLogsCompanion Function({
+      Value<int> id,
+      required String source,
+      required String ranAt,
+      required bool success,
+      Value<String?> message,
+      Value<int> foundCount,
+      Value<int> newCount,
+      Value<int> changedCount,
+    });
+typedef $$SyncLogsTableUpdateCompanionBuilder =
+    SyncLogsCompanion Function({
+      Value<int> id,
+      Value<String> source,
+      Value<String> ranAt,
+      Value<bool> success,
+      Value<String?> message,
+      Value<int> foundCount,
+      Value<int> newCount,
+      Value<int> changedCount,
+    });
+
+class $$SyncLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncLogsTable> {
+  $$SyncLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ranAt => $composableBuilder(
+    column: $table.ranAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get success => $composableBuilder(
+    column: $table.success,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get foundCount => $composableBuilder(
+    column: $table.foundCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get newCount => $composableBuilder(
+    column: $table.newCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changedCount => $composableBuilder(
+    column: $table.changedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncLogsTable> {
+  $$SyncLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ranAt => $composableBuilder(
+    column: $table.ranAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get success => $composableBuilder(
+    column: $table.success,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get foundCount => $composableBuilder(
+    column: $table.foundCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get newCount => $composableBuilder(
+    column: $table.newCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get changedCount => $composableBuilder(
+    column: $table.changedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncLogsTable> {
+  $$SyncLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get ranAt =>
+      $composableBuilder(column: $table.ranAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get success =>
+      $composableBuilder(column: $table.success, builder: (column) => column);
+
+  GeneratedColumn<String> get message =>
+      $composableBuilder(column: $table.message, builder: (column) => column);
+
+  GeneratedColumn<int> get foundCount => $composableBuilder(
+    column: $table.foundCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get newCount =>
+      $composableBuilder(column: $table.newCount, builder: (column) => column);
+
+  GeneratedColumn<int> get changedCount => $composableBuilder(
+    column: $table.changedCount,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncLogsTable,
+          SyncLog,
+          $$SyncLogsTableFilterComposer,
+          $$SyncLogsTableOrderingComposer,
+          $$SyncLogsTableAnnotationComposer,
+          $$SyncLogsTableCreateCompanionBuilder,
+          $$SyncLogsTableUpdateCompanionBuilder,
+          (SyncLog, BaseReferences<_$AppDatabase, $SyncLogsTable, SyncLog>),
+          SyncLog,
+          PrefetchHooks Function()
+        > {
+  $$SyncLogsTableTableManager(_$AppDatabase db, $SyncLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> ranAt = const Value.absent(),
+                Value<bool> success = const Value.absent(),
+                Value<String?> message = const Value.absent(),
+                Value<int> foundCount = const Value.absent(),
+                Value<int> newCount = const Value.absent(),
+                Value<int> changedCount = const Value.absent(),
+              }) => SyncLogsCompanion(
+                id: id,
+                source: source,
+                ranAt: ranAt,
+                success: success,
+                message: message,
+                foundCount: foundCount,
+                newCount: newCount,
+                changedCount: changedCount,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String source,
+                required String ranAt,
+                required bool success,
+                Value<String?> message = const Value.absent(),
+                Value<int> foundCount = const Value.absent(),
+                Value<int> newCount = const Value.absent(),
+                Value<int> changedCount = const Value.absent(),
+              }) => SyncLogsCompanion.insert(
+                id: id,
+                source: source,
+                ranAt: ranAt,
+                success: success,
+                message: message,
+                foundCount: foundCount,
+                newCount: newCount,
+                changedCount: changedCount,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncLogsTable,
+      SyncLog,
+      $$SyncLogsTableFilterComposer,
+      $$SyncLogsTableOrderingComposer,
+      $$SyncLogsTableAnnotationComposer,
+      $$SyncLogsTableCreateCompanionBuilder,
+      $$SyncLogsTableUpdateCompanionBuilder,
+      (SyncLog, BaseReferences<_$AppDatabase, $SyncLogsTable, SyncLog>),
+      SyncLog,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5887,4 +8610,8 @@ class $AppDatabaseManager {
       $$ActivityLogTableTableManager(_db, _db.activityLog);
   $$NotificationHistoryTableTableManager get notificationHistory =>
       $$NotificationHistoryTableTableManager(_db, _db.notificationHistory);
+  $$SyncedHearingsTableTableManager get syncedHearings =>
+      $$SyncedHearingsTableTableManager(_db, _db.syncedHearings);
+  $$SyncLogsTableTableManager get syncLogs =>
+      $$SyncLogsTableTableManager(_db, _db.syncLogs);
 }

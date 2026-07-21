@@ -34,6 +34,18 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
     'Other',
   ];
 
+  /// One-tap outcome phrases for the post-hearing ritual. "Adjourned" also
+  /// opens the schedule-next section since an adjournment implies a new date.
+  static const List<String> _outcomeTemplates = [
+    'Adjourned',
+    'Evidence recorded',
+    'Arguments heard',
+    'Judgment reserved',
+    'Order passed',
+    'Dismissed',
+    'Decided',
+  ];
+
   final _formKey = GlobalKey<FormState>();
   final _outcomeController = TextEditingController();
   final _notesController = TextEditingController();
@@ -46,6 +58,16 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
   String? _caseTitle;
   String? _courtName;
   Set<int> _reminderDays = {...HearingReminderService.defaultOffsets};
+
+  /// Inline error under the date field (duplicate date for this case).
+  String? _dateError;
+
+  // "Schedule next hearing" — saved atomically with this hearing.
+  bool _scheduleNext = false;
+  DateTime? _nextDate;
+  TimeOfDay? _nextTime;
+  String? _nextPurpose;
+  String? _nextDateError;
 
   @override
   void initState() {
@@ -115,7 +137,10 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
-    if (picked != null && mounted) setState(() => _date = picked);
+    if (picked != null && mounted) {
+      setState(() => _date = picked);
+      await _validateDateInline(picked, isNext: false);
+    }
   }
 
   Future<void> _pickTime() async {
@@ -124,6 +149,95 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
       initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0),
     );
     if (picked != null && mounted) setState(() => _time = picked);
+  }
+
+  Future<void> _pickNextDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate:
+          _nextDate ?? (_date ?? DateTime.now()).add(const Duration(days: 14)),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked != null && mounted) {
+      setState(() => _nextDate = picked);
+      await _validateDateInline(picked, isNext: true);
+    }
+  }
+
+  Future<void> _pickNextTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _nextTime ?? const TimeOfDay(hour: 9, minute: 0),
+    );
+    if (picked != null && mounted) setState(() => _nextTime = picked);
+  }
+
+  String _iso(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Duplicate-date check the moment a date is picked, so the user sees the
+  /// problem at the field instead of a SnackBar after tapping Save.
+  Future<void> _validateDateInline(DateTime picked, {required bool isNext}) async {
+    final duplicate = await AppDatabase.instance.hasHearingOnDate(
+      widget.caseId,
+      _iso(picked),
+      excludeHearingId: isNext ? null : widget.hearingId,
+    );
+    if (!mounted) return;
+    setState(() {
+      final msg = duplicate
+          ? 'This case already has a hearing on this date'
+          : null;
+      if (isNext) {
+        _nextDateError = msg;
+      } else {
+        _dateError = msg;
+      }
+    });
+  }
+
+  void _applyOutcomeTemplate(String template) {
+    setState(() {
+      _outcomeController.text = template;
+      if (template == 'Adjourned' && !_scheduleNext) {
+        _scheduleNext = true;
+        _nextPurpose ??= _purpose;
+      }
+    });
+  }
+
+  /// Hearings for other cases on the same day — the double-booking trap.
+  Future<int> _conflictingHearingsOn(String isoDate) async {
+    final sameDay = await AppDatabase.instance.getHearingsForDate(isoDate);
+    return sameDay.where((h) => h.caseId != widget.caseId).length;
+  }
+
+  Future<bool> _confirmCrossCaseConflict(String isoDate, int count) async {
+    final pretty = DateFormat(
+      AppConstants.dateFormatPattern,
+    ).format(DateTime.parse(isoDate));
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Possible double booking'),
+        content: Text(
+          'You already have $count other hearing${count == 1 ? '' : 's'} on '
+          '$pretty in different cases. Save anyway?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Change date'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Save anyway'),
+          ),
+        ],
+      ),
+    );
+    return proceed ?? false;
   }
 
   Future<void> _save() async {
@@ -142,6 +256,9 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
       excludeHearingId: widget.hearingId,
     );
     if (duplicate) {
+      setState(
+        () => _dateError = 'This case already has a hearing on this date',
+      );
       messenger.showSnackBar(
         const SnackBar(
           content: Text(
@@ -151,6 +268,45 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
       );
       return;
     }
+
+    // Validate the optional next hearing before writing anything, so the
+    // "outcome + next date" commit is all-or-nothing.
+    String? nextIso;
+    if (_scheduleNext) {
+      if (_nextDate == null) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Select a date for the next hearing (or turn it off)'),
+          ),
+        );
+        return;
+      }
+      nextIso = _iso(_nextDate!);
+      if (nextIso == _isoDate) {
+        setState(
+          () => _nextDateError = 'Next hearing must be on a different day',
+        );
+        return;
+      }
+      final nextDuplicate = await db.hasHearingOnDate(widget.caseId, nextIso);
+      if (nextDuplicate) {
+        setState(
+          () => _nextDateError = 'This case already has a hearing on this date',
+        );
+        return;
+      }
+    }
+
+    // Warn about hearings in *other* cases on the same day(s).
+    if (!mounted) return;
+    for (final iso in [_isoDate, ?nextIso]) {
+      final conflicts = await _conflictingHearingsOn(iso);
+      if (conflicts > 0 && mounted) {
+        final proceed = await _confirmCrossCaseConflict(iso, conflicts);
+        if (!proceed) return;
+      }
+    }
+
     int hearingId;
     if (_existing != null) {
       final updated = _existing!.copyWith(
@@ -212,6 +368,46 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
       time24h: _time24h,
       offsets: _reminderDays,
     );
+
+    // Create the next hearing in the same commit, carrying reminders forward.
+    if (nextIso != null) {
+      final nextTime24h = _nextTime != null
+          ? '${_nextTime!.hour.toString().padLeft(2, '0')}:${_nextTime!.minute.toString().padLeft(2, '0')}'
+          : null;
+      final nextId = await db.insertHearing(
+        HearingsCompanion.insert(
+          caseId: widget.caseId,
+          hearingDate: nextIso,
+          hearingTime: Value(nextTime24h),
+          purpose: Value(_nextPurpose ?? _purpose),
+        ),
+      );
+      await db.insertActivityLog(
+        ActivityLogCompanion.insert(
+          type: 'hearing_added',
+          caseId: Value(widget.caseId),
+          hearingId: Value(nextId),
+          title: 'Next hearing scheduled for ${_caseTitle ?? 'Case'} — $nextIso',
+          createdAt: DateTime.now().toIso8601String(),
+        ),
+      );
+      await HearingReminderService.instance.applyForHearing(
+        hearingId: nextId,
+        caseTitle: _caseTitle ?? 'Case',
+        courtName: _courtName,
+        purpose: _nextPurpose ?? _purpose,
+        isoDate: nextIso,
+        time24h: nextTime24h,
+        offsets: _reminderDays,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Saved — next hearing on ${DateFormat(AppConstants.dateFormatPattern).format(_nextDate!)} added with reminders',
+          ),
+        ),
+      );
+    }
 
     if (!mounted) return;
     widget.onSaved?.call();
@@ -352,8 +548,9 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
             InkWell(
               onTap: _pickDate,
               child: InputDecorator(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Date (DD/MM/YYYY)',
+                  errorText: _dateError,
                 ),
                 child: Text(
                   _date != null
@@ -386,21 +583,131 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
             const SizedBox(height: AdvocatoSpacing.xl),
             _reminderSection(context),
             const SizedBox(height: AdvocatoSpacing.xl),
-            TextFormField(
-              controller: _outcomeController,
-              decoration: const InputDecoration(
-                labelText: 'Outcome (optional)',
-              ),
-              maxLines: 2,
-            ),
+            _outcomeSection(context),
             const SizedBox(height: 12),
             TextFormField(
               controller: _notesController,
               decoration: const InputDecoration(labelText: 'Notes (optional)'),
               maxLines: 2,
             ),
+            const SizedBox(height: AdvocatoSpacing.xl),
+            _scheduleNextSection(context),
+            const SizedBox(height: AdvocatoSpacing.xl),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _outcomeSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: _outcomeController,
+          decoration: const InputDecoration(labelText: 'Outcome (optional)'),
+          maxLines: 2,
+        ),
+        const SizedBox(height: AdvocatoSpacing.sm),
+        Wrap(
+          spacing: AdvocatoSpacing.sm,
+          runSpacing: AdvocatoSpacing.xs,
+          children: _outcomeTemplates
+              .map(
+                (t) => ActionChip(
+                  label: Text(t, style: theme.textTheme.labelSmall),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: cs.surfaceContainerLow,
+                  onPressed: () => _applyOutcomeTemplate(t),
+                ),
+              )
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  /// Outcome and next date belong to the same moment in a lawyer's day —
+  /// this section makes them one save instead of two navigations.
+  Widget _scheduleNextSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(AdvocatoSpacing.lg),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AdvocatoRadius.lg),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)),
+        color: cs.surfaceContainerLowest,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Row(
+              children: [
+                Icon(
+                  Icons.event_repeat,
+                  size: AdvocatoIconSize.md,
+                  color: cs.primary,
+                ),
+                const SizedBox(width: AdvocatoSpacing.sm),
+                const Text('Schedule next hearing'),
+              ],
+            ),
+            subtitle: const Text(
+              'Adds the next hearing with the same reminders in one save',
+            ),
+            value: _scheduleNext,
+            onChanged: (v) => setState(() {
+              _scheduleNext = v;
+              if (v) _nextPurpose ??= _purpose;
+            }),
+          ),
+          if (_scheduleNext) ...[
+            const SizedBox(height: AdvocatoSpacing.sm),
+            InkWell(
+              onTap: _pickNextDate,
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: 'Next hearing date',
+                  errorText: _nextDateError,
+                ),
+                child: Text(
+                  _nextDate != null
+                      ? DateFormat(
+                          AppConstants.dateFormatPattern,
+                        ).format(_nextDate!)
+                      : 'Select date',
+                ),
+              ),
+            ),
+            const SizedBox(height: AdvocatoSpacing.md),
+            InkWell(
+              onTap: _pickNextTime,
+              child: InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Next hearing time (optional)',
+                ),
+                child: Text(
+                  _nextTime != null ? _nextTime!.format(context) : 'Select time',
+                ),
+              ),
+            ),
+            const SizedBox(height: AdvocatoSpacing.md),
+            DropdownButtonFormField<String>(
+              initialValue:
+                  _purposes.contains(_nextPurpose) ? _nextPurpose : null,
+              decoration: const InputDecoration(labelText: 'Next purpose'),
+              items: _purposes
+                  .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                  .toList(),
+              onChanged: (v) => setState(() => _nextPurpose = v),
+            ),
+          ],
+        ],
       ),
     );
   }

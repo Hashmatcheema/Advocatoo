@@ -71,11 +71,11 @@ void main() {
       expect(await db.getCaseById(id), isNull);
     });
 
-    test('deleteCase does not auto-delete hearings (no CASCADE)', () async {
+    test('deleteCase removes the case\'s hearings and documents too', () async {
       final db = AppDatabase.instance;
       final caseId = await db.insertCase(
         CasesCompanion.insert(
-          title: 'No Cascade Test',
+          title: 'Cascade Test',
           createdAt: DateTime.now().toIso8601String(),
           updatedAt: DateTime.now().toIso8601String(),
         ),
@@ -83,11 +83,26 @@ void main() {
       await db.insertHearing(
         HearingsCompanion.insert(caseId: caseId, hearingDate: '2026-05-01'),
       );
-      expect((await db.getHearingsForCase(caseId)).length, 1);
+      final folderId = await db.insertDocumentFolder(
+        DocumentFoldersCompanion.insert(
+          caseId: caseId,
+          name: 'Evidence',
+          createdAt: DateTime.now().toIso8601String(),
+        ),
+      );
+      await db.insertDocumentImage(
+        DocumentImagesCompanion.insert(
+          folderId: folderId,
+          filePath: '/tmp/x.jpg',
+          addedAt: DateTime.now().toIso8601String(),
+        ),
+      );
       final c = await db.getCaseById(caseId);
       await db.deleteCase(c!);
-      // Without CASCADE, hearings remain orphaned.
-      expect((await db.getHearingsForCase(caseId)).length, 1);
+      // Runtime FK enforcement is off, so deleteCase cascades explicitly.
+      expect(await db.getHearingsForCase(caseId), isEmpty);
+      expect(await db.getDocumentFoldersForCase(caseId), isEmpty);
+      expect(await db.getDocumentImagesForFolder(folderId), isEmpty);
     });
   });
 

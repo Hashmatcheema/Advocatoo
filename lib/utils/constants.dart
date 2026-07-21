@@ -23,6 +23,7 @@ class AppConstants {
   static const String keyCourtSyncEnabled = 'court_sync_enabled';
   static const String keyCourtSyncLastRun = 'court_sync_last_run';
   static const String keyCourtSyncDsjDistrict = 'court_sync_dsj_district';
+  static const String keyAutoSyncEnabled = 'court_auto_sync_enabled';
   static const String keyReminderHour = 'reminder_hour';
   static const String keyReminderMinute = 'reminder_minute';
   static const String keyExcludedDays = 'excluded_days';

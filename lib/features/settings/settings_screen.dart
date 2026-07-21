@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/settings/app_settings.dart';
+import '../../services/notification_service.dart';
+import '../../utils/constants.dart';
 import 'backup_restore_service.dart';
 
 /// Settings: theme, accessibility, reminders (configurable), date/time format.
@@ -107,6 +110,7 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (value) => notifier.setRemindersEnabled(value),
           ),
           if (settings.remindersEnabled) ...[
+            const _ReminderHealthTile(),
             ListTile(
               title: const Text('Reminder time'),
               subtitle: Text(
@@ -140,6 +144,12 @@ class SettingsScreen extends ConsumerWidget {
 
           const Divider(),
 
+          // ── Court Sync ──
+          _sectionHeader(context, 'Court Sync'),
+          const _AutoSyncTile(),
+
+          const Divider(),
+
           // ── Date & Time Format ──
           _sectionHeader(context, 'Date & Time Format'),
           ListTile(
@@ -166,7 +176,9 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.download_rounded),
             title: const Text('Export Backup'),
-            subtitle: const Text('Save your database as a JSON file'),
+            subtitle: const Text(
+              'Save everything — cases, hearings, documents, photo — as a zip',
+            ),
             onTap: () async {
               final service = ref.read(backupRestoreServiceProvider);
               if (kIsWeb) {
@@ -206,7 +218,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.upload_rounded),
             title: const Text('Restore Backup'),
-            subtitle: const Text('Import data from a backup JSON file'),
+            subtitle: const Text('Import a backup zip (or legacy JSON) file'),
             onTap: () async {
               final success = await ref
                   .read(backupRestoreServiceProvider)
@@ -333,6 +345,126 @@ class SettingsScreen extends ConsumerWidget {
           }).toList(),
         );
       },
+    );
+  }
+}
+
+/// Live check that reminders can actually fire — notification permission and
+/// exact-alarm permission — with a tap-to-fix action. Silent scheduling
+/// failures were the app's most dangerous failure mode.
+class _ReminderHealthTile extends StatefulWidget {
+  const _ReminderHealthTile();
+
+  @override
+  State<_ReminderHealthTile> createState() => _ReminderHealthTileState();
+}
+
+class _ReminderHealthTileState extends State<_ReminderHealthTile> {
+  ReminderHealth? _health;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final health = await NotificationService.instance.checkHealth();
+    if (mounted) setState(() => _health = health);
+  }
+
+  Future<void> _fix() async {
+    final health = _health;
+    if (health == null) return;
+    if (!health.notificationsGranted) {
+      await NotificationService.instance.requestPermission();
+    }
+    if (!health.exactAlarmsGranted) {
+      await NotificationService.instance.requestExactAlarmsPermission();
+    }
+    await _check();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final health = _health;
+    if (health == null) {
+      return const ListTile(
+        leading: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        title: Text('Checking reminder permissions…'),
+      );
+    }
+    if (health.ok) {
+      return ListTile(
+        leading: Icon(Icons.verified_outlined, color: cs.primary),
+        title: const Text('Reminders are working'),
+        subtitle: const Text('Notifications and exact alarms are allowed'),
+        onTap: _check,
+      );
+    }
+    final problems = <String>[
+      if (!health.notificationsGranted) 'notifications blocked',
+      if (!health.exactAlarmsGranted) 'exact alarms off (may be late)',
+    ];
+    return ListTile(
+      leading: Icon(Icons.warning_amber_rounded, color: cs.error),
+      title: const Text('Reminders may not fire'),
+      subtitle: Text('${problems.join(', ')} — tap to fix'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: _fix,
+    );
+  }
+}
+
+/// Auto-sync toggle: refresh court data on launch when it's older than 12h.
+class _AutoSyncTile extends StatefulWidget {
+  const _AutoSyncTile();
+
+  @override
+  State<_AutoSyncTile> createState() => _AutoSyncTileState();
+}
+
+class _AutoSyncTileState extends State<_AutoSyncTile> {
+  bool _enabled = true;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _enabled = prefs.getBool(AppConstants.keyAutoSyncEnabled) ?? true;
+        _loaded = true;
+      });
+    }
+  }
+
+  Future<void> _set(bool value) async {
+    setState(() => _enabled = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.keyAutoSyncEnabled, value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      title: const Text('Auto-sync court data'),
+      subtitle: const Text(
+        'Checks LHC and DSJ Punjab on launch when data is over 12 hours old, '
+        'and alerts you if the court moves a hearing',
+      ),
+      value: _enabled,
+      onChanged: _loaded ? _set : null,
     );
   }
 }

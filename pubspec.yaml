@@ -65,6 +65,7 @@ dependencies:
   go_router: ^17.2.3
   http: ^1.2.2
   html: ^0.15.5
+  archive: ^4.0.9
 
 dev_dependencies:
   flutter_native_splash: ^2.4.3

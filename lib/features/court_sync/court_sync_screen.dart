@@ -1,10 +1,17 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 
+import '../../database/app_database.dart';
 import '../../services/court_sync_service.dart';
+import '../../services/hearing_reminder_service.dart';
 import '../../services/profile_service.dart';
 import '../../utils/constants.dart';
+import '../../widgets/feedback_overlay.dart';
+import '../case/add_edit_case_screen.dart';
+import '../case/case_detail_screen.dart';
 
 // ─── Search enums ────────────────────────────────────────────────────────────
 
@@ -46,6 +53,27 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
     _tabController = TabController(length: 3, vsync: this);
     _loadProfile();
     _loadLastSyncTimes();
+    _loadPersisted();
+  }
+
+  /// Show the last persisted sync results immediately so the screen is never
+  /// empty when data is already known.
+  Future<void> _loadPersisted() async {
+    final lhc = await CourtSyncService.instance.getPersistedResults(
+      CourtSyncSource.lhc,
+    );
+    final dsj = await CourtSyncService.instance.getPersistedResults(
+      CourtSyncSource.dsjPunjab,
+    );
+    if (!mounted) return;
+    setState(() {
+      if (_lhcResult == null && lhc.isNotEmpty) {
+        _lhcResult = CourtSyncResult(success: true, hearings: lhc);
+      }
+      if (_dsjResult == null && dsj.isNotEmpty) {
+        _dsjResult = CourtSyncResult(success: true, hearings: dsj);
+      }
+    });
   }
 
   @override
@@ -88,6 +116,7 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
         _loadingLhc = false;
         _lhcLastSync = DateTime.now();
       });
+      _showSyncSummary(result);
     }
   }
 
@@ -104,7 +133,174 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
         _loadingDsj = false;
         _dsjLastSync = DateTime.now();
       });
+      _showSyncSummary(result);
     }
+  }
+
+  void _showSyncSummary(CourtSyncResult result) {
+    if (!result.success) return;
+    final parts = <String>['${result.hearings.length} found'];
+    if (result.newCount > 0) parts.add('${result.newCount} new');
+    if (result.changedCount > 0) {
+      parts.add('${result.changedCount} date change${result.changedCount == 1 ? '' : 's'}');
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Synced — ${parts.join(', ')}')),
+    );
+  }
+
+  // ── Create / link case from a sync result ─────────────────────────────────
+
+  CasePrefill _prefillFrom(CourtHearingResult h) {
+    final notes = <String>[];
+    if (h.firNumber != null) notes.add('FIR: ${h.firNumber}');
+    if (h.offence != null) notes.add('Offence: ${h.offence}');
+    if (h.policeStation != null) notes.add('Police Station: ${h.policeStation}');
+    if (h.partyName != null) notes.add('Party: ${h.partyName}');
+    if (h.lawyerName != null) notes.add('Counsel: ${h.lawyerName}');
+    notes.add('Imported from ${h.sourceLabel} court sync');
+    return CasePrefill(
+      title: h.caseTitle,
+      caseType: h.firNumber != null ? 'Criminal' : null,
+      registrationNumber: h.caseNumber,
+      bench: h.judgeName,
+      clientName: h.partyName,
+      notes: notes.join('\n'),
+    );
+  }
+
+  Future<void> _createCaseFrom(CourtHearingResult h) async {
+    HapticFeedback.selectionClick();
+    final caseId = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => AddEditCaseScreen(prefill: _prefillFrom(h)),
+        fullscreenDialog: true,
+      ),
+    );
+    if (caseId != null) await _attachToCase(h, caseId);
+  }
+
+  Future<void> _linkCaseFrom(CourtHearingResult h) async {
+    HapticFeedback.selectionClick();
+    final cases = await AppDatabase.instance.getAllCases();
+    if (!mounted) return;
+    if (cases.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No cases yet — use "Create case" instead.'),
+        ),
+      );
+      return;
+    }
+    final caseId = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => _CasePickerSheet(cases: cases),
+    );
+    if (caseId != null) await _attachToCase(h, caseId);
+  }
+
+  /// Links a sync result to a local case and, when the court gave us an
+  /// upcoming date the case doesn't have yet, creates that hearing with
+  /// default reminders — one commit, no re-typing.
+  Future<void> _attachToCase(CourtHearingResult h, int caseId) async {
+    final db = AppDatabase.instance;
+    final persisted = await CourtSyncService.instance.ensurePersisted(h);
+    await db.linkSyncedHearingToCase(persisted.syncedId!, caseId);
+
+    var hearingAdded = false;
+    final date = h.nextHearingDate;
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    if (date != null && date.compareTo(today) >= 0) {
+      final exists = await db.hasHearingOnDate(caseId, date);
+      if (!exists) {
+        final hearingId = await db.insertHearing(
+          HearingsCompanion.insert(
+            caseId: caseId,
+            hearingDate: date,
+            purpose: Value(h.nextHearingPurpose),
+            notes: Value('Imported from ${h.sourceLabel} court sync'),
+          ),
+        );
+        final caseRow = await db.getCaseById(caseId);
+        await HearingReminderService.instance.applyForHearing(
+          hearingId: hearingId,
+          caseTitle: caseRow?.title ?? h.caseTitle,
+          courtName: h.courtName,
+          purpose: h.nextHearingPurpose,
+          isoDate: date,
+          offsets: HearingReminderService.defaultOffsets,
+        );
+        await db.insertActivityLog(
+          ActivityLogCompanion.insert(
+            type: 'hearing_added',
+            caseId: Value(caseId),
+            hearingId: Value(hearingId),
+            title: 'Hearing imported from ${h.sourceLabel}',
+            createdAt: DateTime.now().toIso8601String(),
+          ),
+        );
+        hearingAdded = true;
+      }
+    }
+    if (persisted.syncedId != null) {
+      await db.acknowledgeSyncedHearingChange(persisted.syncedId!);
+    }
+
+    await _loadPersistedIntoResults();
+    if (!mounted) return;
+    showSuccessFeedback(
+      context,
+      hearingAdded
+          ? 'Linked to case — hearing on ${_ddMmYyyy(date!)} added with reminders'
+          : 'Linked to case',
+    );
+  }
+
+  /// Re-reads persisted rows so cards refresh their linked/changed badges.
+  Future<void> _loadPersistedIntoResults() async {
+    final lhc = await CourtSyncService.instance.getPersistedResults(
+      CourtSyncSource.lhc,
+    );
+    final dsj = await CourtSyncService.instance.getPersistedResults(
+      CourtSyncSource.dsjPunjab,
+    );
+    if (!mounted) return;
+    setState(() {
+      if (lhc.isNotEmpty) {
+        _lhcResult = CourtSyncResult(success: true, hearings: lhc);
+      }
+      if (dsj.isNotEmpty) {
+        _dsjResult = CourtSyncResult(success: true, hearings: dsj);
+      }
+    });
+  }
+
+  void _openCase(int caseId) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => CaseDetailScreen(caseId: caseId)),
+    );
+  }
+
+  /// For a linked record whose date the court moved: add the new date to the
+  /// case (if missing) and clear the changed flag.
+  Future<void> _updateLinkedCase(CourtHearingResult h) async {
+    HapticFeedback.selectionClick();
+    if (h.localCaseId == null) return;
+    await _attachToCase(h, h.localCaseId!);
+  }
+
+  String _ddMmYyyy(String iso) {
+    final d = DateTime.tryParse(iso);
+    return d != null ? DateFormat(AppConstants.dateFormatPattern).format(d) : iso;
+  }
+
+  void _showSyncHistory() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => const _SyncHistorySheet(),
+    );
   }
 
   Future<void> _runSearch() async {
@@ -261,6 +457,13 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Court Search'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Sync history',
+            onPressed: _showSyncHistory,
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
@@ -286,6 +489,10 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
             lastSync: _lhcLastSync,
             onSync: _syncLhc,
             onNavigateToProfile: _navigateToProfile,
+            onCreateCase: _createCaseFrom,
+            onLinkCase: _linkCaseFrom,
+            onOpenCase: _openCase,
+            onUpdateLinked: _updateLinkedCase,
           ),
           _MyHearingsTab(
             sourceName: 'DSJ Punjab',
@@ -297,6 +504,10 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
             lastSync: _dsjLastSync,
             onSync: _syncDsj,
             onNavigateToProfile: _navigateToProfile,
+            onCreateCase: _createCaseFrom,
+            onLinkCase: _linkCaseFrom,
+            onOpenCase: _openCase,
+            onUpdateLinked: _updateLinkedCase,
           ),
           _SearchTab(
             cnic: _lawyerCnic,
@@ -316,6 +527,10 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
             }),
             onSearch: _runSearch,
             onNavigateToProfile: _navigateToProfile,
+            onCreateCase: _createCaseFrom,
+            onLinkCase: _linkCaseFrom,
+            onOpenCase: _openCase,
+            onUpdateLinked: _updateLinkedCase,
           ),
         ],
       ),
@@ -335,6 +550,10 @@ class _MyHearingsTab extends StatelessWidget {
     required this.lastSync,
     required this.onSync,
     required this.onNavigateToProfile,
+    required this.onCreateCase,
+    required this.onLinkCase,
+    required this.onOpenCase,
+    required this.onUpdateLinked,
   });
 
   final String sourceName;
@@ -345,6 +564,10 @@ class _MyHearingsTab extends StatelessWidget {
   final DateTime? lastSync;
   final VoidCallback onSync;
   final VoidCallback onNavigateToProfile;
+  final ValueChanged<CourtHearingResult> onCreateCase;
+  final ValueChanged<CourtHearingResult> onLinkCase;
+  final ValueChanged<int> onOpenCase;
+  final ValueChanged<CourtHearingResult> onUpdateLinked;
 
   @override
   Widget build(BuildContext context) {
@@ -432,7 +655,14 @@ class _MyHearingsTab extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ...result!.hearings.asMap().entries.map(
-              (e) => _HearingCard(hearing: e.value, index: e.key),
+              (e) => _HearingCard(
+                hearing: e.value,
+                index: e.key,
+                onCreateCase: onCreateCase,
+                onLinkCase: onLinkCase,
+                onOpenCase: onOpenCase,
+                onUpdateLinked: onUpdateLinked,
+              ),
             ),
           ],
         ] else
@@ -469,6 +699,10 @@ class _SearchTab extends StatelessWidget {
     required this.onTypeChanged,
     required this.onSearch,
     required this.onNavigateToProfile,
+    required this.onCreateCase,
+    required this.onLinkCase,
+    required this.onOpenCase,
+    required this.onUpdateLinked,
   });
 
   final String cnic;
@@ -482,6 +716,10 @@ class _SearchTab extends StatelessWidget {
   final ValueChanged<_SearchType> onTypeChanged;
   final VoidCallback onSearch;
   final VoidCallback onNavigateToProfile;
+  final ValueChanged<CourtHearingResult> onCreateCase;
+  final ValueChanged<CourtHearingResult> onLinkCase;
+  final ValueChanged<int> onOpenCase;
+  final ValueChanged<CourtHearingResult> onUpdateLinked;
 
   @override
   Widget build(BuildContext context) {
@@ -616,7 +854,14 @@ class _SearchTab extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ...result!.hearings.asMap().entries.map(
-              (e) => _HearingCard(hearing: e.value, index: e.key),
+              (e) => _HearingCard(
+                hearing: e.value,
+                index: e.key,
+                onCreateCase: onCreateCase,
+                onLinkCase: onLinkCase,
+                onOpenCase: onOpenCase,
+                onUpdateLinked: onUpdateLinked,
+              ),
             ),
           ],
         ] else
@@ -930,9 +1175,20 @@ class _ErrorCard extends StatelessWidget {
 }
 
 class _HearingCard extends StatelessWidget {
-  const _HearingCard({required this.hearing, required this.index});
+  const _HearingCard({
+    required this.hearing,
+    required this.index,
+    required this.onCreateCase,
+    required this.onLinkCase,
+    required this.onOpenCase,
+    required this.onUpdateLinked,
+  });
   final CourtHearingResult hearing;
   final int index;
+  final ValueChanged<CourtHearingResult> onCreateCase;
+  final ValueChanged<CourtHearingResult> onLinkCase;
+  final ValueChanged<int> onOpenCase;
+  final ValueChanged<CourtHearingResult> onUpdateLinked;
 
   @override
   Widget build(BuildContext context) {
@@ -940,6 +1196,7 @@ class _HearingCard extends StatelessWidget {
     final cs = theme.colorScheme;
     final hasDate = hearing.nextHearingDate != null;
     final isJudgment = hearing.judgmentDate != null;
+    final linked = hearing.localCaseId != null;
 
     return Card(
           margin: const EdgeInsets.only(bottom: 8),
@@ -1109,6 +1366,71 @@ class _HearingCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
+
+                // Status signals from diff detection.
+                if (hearing.isNew || hearing.dateChanged || linked) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (hearing.isNew)
+                        _StatusChip(
+                          label: 'NEW',
+                          background: cs.tertiaryContainer,
+                          foreground: cs.onTertiaryContainer,
+                        ),
+                      if (hearing.dateChanged)
+                        _StatusChip(
+                          label: hearing.previousHearingDate != null
+                              ? 'MOVED from ${_formatDate(hearing.previousHearingDate!)}'
+                              : 'DATE CHANGED',
+                          background: cs.errorContainer,
+                          foreground: cs.onErrorContainer,
+                          icon: Icons.event_repeat,
+                        ),
+                      if (linked)
+                        _StatusChip(
+                          label: 'LINKED',
+                          background: cs.secondaryContainer,
+                          foreground: cs.onSecondaryContainer,
+                          icon: Icons.link,
+                        ),
+                    ],
+                  ),
+                ],
+
+                // Actions: turn court data into local case data.
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: linked
+                      ? [
+                          if (hearing.dateChanged)
+                            TextButton.icon(
+                              onPressed: () => onUpdateLinked(hearing),
+                              icon: const Icon(Icons.event_repeat, size: 16),
+                              label: const Text('Update case'),
+                            ),
+                          TextButton.icon(
+                            onPressed: () => onOpenCase(hearing.localCaseId!),
+                            icon: const Icon(Icons.folder_open, size: 16),
+                            label: const Text('Open case'),
+                          ),
+                        ]
+                      : [
+                          TextButton.icon(
+                            onPressed: () => onLinkCase(hearing),
+                            icon: const Icon(Icons.link, size: 16),
+                            label: const Text('Link to case'),
+                          ),
+                          FilledButton.tonalIcon(
+                            onPressed: () => onCreateCase(hearing),
+                            icon: const Icon(Icons.add, size: 16),
+                            label: const Text('Create case'),
+                          ),
+                        ],
+                ),
               ],
             ),
           ),
@@ -1144,6 +1466,255 @@ class _MetaChip extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.icon,
+  });
+  final String label;
+  final Color background;
+  final Color foreground;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: foreground),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: foreground,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Searchable picker to link a sync result to an existing case.
+class _CasePickerSheet extends StatefulWidget {
+  const _CasePickerSheet({required this.cases});
+  final List<Case> cases;
+
+  @override
+  State<_CasePickerSheet> createState() => _CasePickerSheetState();
+}
+
+class _CasePickerSheetState extends State<_CasePickerSheet> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final q = _query.text.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? widget.cases
+        : widget.cases
+              .where(
+                (c) =>
+                    c.title.toLowerCase().contains(q) ||
+                    (c.registrationNumber?.toLowerCase().contains(q) ??
+                        false) ||
+                    (c.clientName?.toLowerCase().contains(q) ?? false),
+              )
+              .toList();
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Link to case',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: _query,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Search by title, reg no, or client',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No matching cases',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (ctx, i) {
+                        final c = filtered[i];
+                        return ListTile(
+                          leading: const Icon(Icons.folder_outlined),
+                          title: Text(
+                            c.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            [
+                              if (c.registrationNumber != null)
+                                c.registrationNumber!,
+                              if (c.clientName != null) c.clientName!,
+                              c.status,
+                            ].join(' • '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => Navigator.of(ctx).pop(c.id),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Recent sync attempts — every success and failure leaves a visible trail.
+class _SyncHistorySheet extends StatelessWidget {
+  const _SyncHistorySheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.6,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Sync History',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<List<SyncLog>>(
+              stream: AppDatabase.instance.watchRecentSyncLogs(),
+              builder: (ctx, snapshot) {
+                final logs = snapshot.data ?? const <SyncLog>[];
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    logs.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (logs.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'No syncs yet',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  itemCount: logs.length,
+                  itemBuilder: (ctx, i) {
+                    final log = logs[i];
+                    final when = DateTime.tryParse(log.ranAt);
+                    final sourceLabel = log.source == 'lhc'
+                        ? 'LHC'
+                        : 'DSJ Punjab';
+                    return ListTile(
+                      dense: true,
+                      leading: Icon(
+                        log.success
+                            ? Icons.check_circle_outline
+                            : Icons.error_outline,
+                        color: log.success ? cs.primary : cs.error,
+                      ),
+                      title: Text(
+                        log.success
+                            ? '$sourceLabel — ${log.foundCount} found'
+                                  '${log.newCount > 0 ? ', ${log.newCount} new' : ''}'
+                                  '${log.changedCount > 0 ? ', ${log.changedCount} moved' : ''}'
+                            : '$sourceLabel — failed',
+                      ),
+                      subtitle: Text(
+                        [
+                          if (when != null)
+                            DateFormat(
+                              'dd MMM yyyy, hh:mm a',
+                            ).format(when),
+                          if (!log.success && log.message != null) log.message!,
+                        ].join('\n'),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      isThreeLine: !log.success && log.message != null,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -7,11 +7,34 @@ import '../../database/app_database.dart';
 import '../../utils/constants.dart';
 import '../../widgets/feedback_overlay.dart';
 
+/// Initial values for a new case, e.g. carried over from a court-sync result
+/// so the lawyer never re-types data the court already gave us.
+class CasePrefill {
+  const CasePrefill({
+    this.title,
+    this.caseType,
+    this.registrationNumber,
+    this.bench,
+    this.notes,
+    this.clientName,
+  });
+
+  final String? title;
+  final String? caseType;
+  final String? registrationNumber;
+  final String? bench;
+  final String? notes;
+  final String? clientName;
+}
+
 class AddEditCaseScreen extends StatefulWidget {
-  const AddEditCaseScreen({super.key, this.caseId, this.onSaved});
+  const AddEditCaseScreen({super.key, this.caseId, this.onSaved, this.prefill});
 
   final int? caseId;
   final VoidCallback? onSaved;
+
+  /// Applied only when creating a new case ([caseId] == null).
+  final CasePrefill? prefill;
 
   @override
   State<AddEditCaseScreen> createState() => _AddEditCaseScreenState();
@@ -43,7 +66,19 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
   void initState() {
     super.initState();
     _loadCourts();
-    if (widget.caseId != null) _loadCase();
+    if (widget.caseId != null) {
+      _loadCase();
+    } else if (widget.prefill != null) {
+      final p = widget.prefill!;
+      _titleController.text = p.title ?? '';
+      _regNumberController.text = p.registrationNumber ?? '';
+      _benchController.text = p.bench ?? '';
+      _notesController.text = p.notes ?? '';
+      _clientNameController.text = p.clientName ?? '';
+      if (p.caseType != null && _caseTypes.contains(p.caseType)) {
+        _caseType = p.caseType;
+      }
+    }
   }
 
   Future<void> _loadCourts() async {
@@ -134,6 +169,7 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
       return;
     }
     final now = DateTime.now().toIso8601String();
+    int? savedCaseId = widget.caseId;
     if (widget.caseId != null) {
       final c = await AppDatabase.instance.getCaseById(widget.caseId!);
       if (c != null) {
@@ -209,6 +245,7 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
           updatedAt: now,
         ),
       );
+      savedCaseId = caseId;
       await AppDatabase.instance.insertActivityLog(
         ActivityLogCompanion.insert(
           type: 'case_added',
@@ -225,7 +262,7 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
         isEdit ? 'Case updated' : 'Case "$title" added',
       );
       widget.onSaved?.call();
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(savedCaseId);
     }
   }
 
@@ -355,7 +392,6 @@ class _AddEditCaseScreenState extends State<AddEditCaseScreen> {
                           : 'Case is resolved/closed',
                     ),
                     value: _status == 'Active',
-                    activeTrackColor: const Color(0xFF3D7A4A),
                     inactiveThumbColor: Theme.of(
                       context,
                     ).colorScheme.onSurfaceVariant,

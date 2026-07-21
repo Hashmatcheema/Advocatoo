@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../database/app_database.dart';
 import '../../utils/constants.dart';
+import '../../widgets/advocato_empty_state.dart';
 import 'hearings_calendar.dart';
 import 'hearing_detail_screen.dart';
 import 'upcoming_hearings_list.dart';
@@ -108,7 +109,6 @@ class _HearingsScreenState extends State<HearingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Hearings')),
       body: _loading
@@ -135,40 +135,10 @@ class _HearingsScreenState extends State<HearingsScreen> {
                       ),
                     ),
                     if (_upcoming.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Center(
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  color: colorScheme.secondaryContainer
-                                      .withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(
-                                    AdvocatoRadius.medium,
-                                  ),
-                                ),
-                                child: Icon(
-                                  Icons.event_available,
-                                  size: 32,
-                                  color: colorScheme.secondary.withValues(
-                                    alpha: 0.6,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'No upcoming hearings',
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      const AdvocatoEmptyState(
+                        icon: Icons.event_available,
+                        message: 'No upcoming hearings',
+                        hint: 'Hearings you add to cases appear here.',
                       )
                     else
                       UpcomingHearingsList(
