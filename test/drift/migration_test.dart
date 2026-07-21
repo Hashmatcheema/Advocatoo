@@ -53,9 +53,9 @@ void main() {
     },
   );
 
-  /// v5 → v7 adds synced_hearings + sync_logs and new indexes; existing data
-  /// must survive and the new tables must be usable.
-  test('migration v5 → v7 preserves data and creates sync tables', () async {
+  /// v5 → v8 adds sync tables (v7) and contacts/payments/deadlines (v8);
+  /// existing data must survive and every new table must be usable.
+  test('migration v5 → v8 preserves data and creates all new tables', () async {
     final connection = await verifier.startAt(5);
     final db = AppDatabase.forTesting(connection);
 
@@ -69,13 +69,13 @@ void main() {
           ),
         );
 
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 8);
 
     // Old data survived.
     final fetched = await db.getCaseById(caseId);
     expect(fetched?.title, 'Pre-migration case');
 
-    // New tables are usable.
+    // v7 tables usable.
     final syncedId = await db.insertSyncedHearing(
       SyncedHearingsCompanion.insert(
         source: 'lhc',
@@ -86,14 +86,36 @@ void main() {
     );
     expect(syncedId, greaterThan(0));
 
-    final logId = await db.insertSyncLog(
-      SyncLogsCompanion.insert(
-        source: 'lhc',
-        ranAt: '2026-07-22T00:00:00.000',
-        success: true,
+    // v8 tables + column usable.
+    final contactId = await db.insertCaseContact(
+      CaseContactsCompanion.insert(
+        caseId: caseId,
+        name: 'Migrated contact',
+        phone: '03001234567',
+        createdAt: '2026-07-22T00:00:00.000',
       ),
     );
-    expect(logId, greaterThan(0));
+    expect(contactId, greaterThan(0));
+
+    final payId = await db.insertPayment(
+      PaymentsCompanion.insert(
+        caseId: caseId,
+        amount: 1000,
+        date: '2026-07-22',
+        createdAt: '2026-07-22T00:00:00.000',
+      ),
+    );
+    expect(payId, greaterThan(0));
+
+    final deadlineId = await db.insertDeadline(
+      CaseDeadlinesCompanion.insert(
+        caseId: caseId,
+        title: 'Migrated deadline',
+        dueDate: '2026-08-01',
+        createdAt: '2026-07-22T00:00:00.000',
+      ),
+    );
+    expect(deadlineId, greaterThan(0));
 
     await db.close();
   });

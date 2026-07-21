@@ -476,6 +476,17 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _feeAgreedMeta = const VerificationMeta(
+    'feeAgreed',
+  );
+  @override
+  late final GeneratedColumn<double> feeAgreed = GeneratedColumn<double>(
+    'fee_agreed',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -516,6 +527,7 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
     oppositeParty,
     oppositeCounsel,
     notes,
+    feeAgreed,
     createdAt,
     updatedAt,
   ];
@@ -644,6 +656,12 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('fee_agreed')) {
+      context.handle(
+        _feeAgreedMeta,
+        feeAgreed.isAcceptableOrUnknown(data['fee_agreed']!, _feeAgreedMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -733,6 +751,10 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      feeAgreed: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fee_agreed'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
@@ -767,6 +789,7 @@ class Case extends DataClass implements Insertable<Case> {
   final String? oppositeParty;
   final String? oppositeCounsel;
   final String? notes;
+  final double? feeAgreed;
   final String createdAt;
   final String updatedAt;
   const Case({
@@ -786,6 +809,7 @@ class Case extends DataClass implements Insertable<Case> {
     this.oppositeParty,
     this.oppositeCounsel,
     this.notes,
+    this.feeAgreed,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -833,6 +857,9 @@ class Case extends DataClass implements Insertable<Case> {
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || feeAgreed != null) {
+      map['fee_agreed'] = Variable<double>(feeAgreed);
     }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
@@ -883,6 +910,9 @@ class Case extends DataClass implements Insertable<Case> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      feeAgreed: feeAgreed == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feeAgreed),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -912,6 +942,7 @@ class Case extends DataClass implements Insertable<Case> {
       oppositeParty: serializer.fromJson<String?>(json['oppositeParty']),
       oppositeCounsel: serializer.fromJson<String?>(json['oppositeCounsel']),
       notes: serializer.fromJson<String?>(json['notes']),
+      feeAgreed: serializer.fromJson<double?>(json['feeAgreed']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -936,6 +967,7 @@ class Case extends DataClass implements Insertable<Case> {
       'oppositeParty': serializer.toJson<String?>(oppositeParty),
       'oppositeCounsel': serializer.toJson<String?>(oppositeCounsel),
       'notes': serializer.toJson<String?>(notes),
+      'feeAgreed': serializer.toJson<double?>(feeAgreed),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -958,6 +990,7 @@ class Case extends DataClass implements Insertable<Case> {
     Value<String?> oppositeParty = const Value.absent(),
     Value<String?> oppositeCounsel = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<double?> feeAgreed = const Value.absent(),
     String? createdAt,
     String? updatedAt,
   }) => Case(
@@ -987,6 +1020,7 @@ class Case extends DataClass implements Insertable<Case> {
         ? oppositeCounsel.value
         : this.oppositeCounsel,
     notes: notes.present ? notes.value : this.notes,
+    feeAgreed: feeAgreed.present ? feeAgreed.value : this.feeAgreed,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1024,6 +1058,7 @@ class Case extends DataClass implements Insertable<Case> {
           ? data.oppositeCounsel.value
           : this.oppositeCounsel,
       notes: data.notes.present ? data.notes.value : this.notes,
+      feeAgreed: data.feeAgreed.present ? data.feeAgreed.value : this.feeAgreed,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1048,6 +1083,7 @@ class Case extends DataClass implements Insertable<Case> {
           ..write('oppositeParty: $oppositeParty, ')
           ..write('oppositeCounsel: $oppositeCounsel, ')
           ..write('notes: $notes, ')
+          ..write('feeAgreed: $feeAgreed, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1072,6 +1108,7 @@ class Case extends DataClass implements Insertable<Case> {
     oppositeParty,
     oppositeCounsel,
     notes,
+    feeAgreed,
     createdAt,
     updatedAt,
   );
@@ -1095,6 +1132,7 @@ class Case extends DataClass implements Insertable<Case> {
           other.oppositeParty == this.oppositeParty &&
           other.oppositeCounsel == this.oppositeCounsel &&
           other.notes == this.notes &&
+          other.feeAgreed == this.feeAgreed &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1116,6 +1154,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
   final Value<String?> oppositeParty;
   final Value<String?> oppositeCounsel;
   final Value<String?> notes;
+  final Value<double?> feeAgreed;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   const CasesCompanion({
@@ -1135,6 +1174,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
     this.oppositeParty = const Value.absent(),
     this.oppositeCounsel = const Value.absent(),
     this.notes = const Value.absent(),
+    this.feeAgreed = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -1155,6 +1195,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
     this.oppositeParty = const Value.absent(),
     this.oppositeCounsel = const Value.absent(),
     this.notes = const Value.absent(),
+    this.feeAgreed = const Value.absent(),
     required String createdAt,
     required String updatedAt,
   }) : title = Value(title),
@@ -1177,6 +1218,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
     Expression<String>? oppositeParty,
     Expression<String>? oppositeCounsel,
     Expression<String>? notes,
+    Expression<double>? feeAgreed,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
   }) {
@@ -1197,6 +1239,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
       if (oppositeParty != null) 'opposite_party': oppositeParty,
       if (oppositeCounsel != null) 'opposite_counsel': oppositeCounsel,
       if (notes != null) 'notes': notes,
+      if (feeAgreed != null) 'fee_agreed': feeAgreed,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -1219,6 +1262,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
     Value<String?>? oppositeParty,
     Value<String?>? oppositeCounsel,
     Value<String?>? notes,
+    Value<double?>? feeAgreed,
     Value<String>? createdAt,
     Value<String>? updatedAt,
   }) {
@@ -1239,6 +1283,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
       oppositeParty: oppositeParty ?? this.oppositeParty,
       oppositeCounsel: oppositeCounsel ?? this.oppositeCounsel,
       notes: notes ?? this.notes,
+      feeAgreed: feeAgreed ?? this.feeAgreed,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -1295,6 +1340,9 @@ class CasesCompanion extends UpdateCompanion<Case> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (feeAgreed.present) {
+      map['fee_agreed'] = Variable<double>(feeAgreed.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -1323,6 +1371,7 @@ class CasesCompanion extends UpdateCompanion<Case> {
           ..write('oppositeParty: $oppositeParty, ')
           ..write('oppositeCounsel: $oppositeCounsel, ')
           ..write('notes: $notes, ')
+          ..write('feeAgreed: $feeAgreed, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -4831,6 +4880,1436 @@ class SyncLogsCompanion extends UpdateCompanion<SyncLog> {
   }
 }
 
+class $CaseContactsTable extends CaseContacts
+    with TableInfo<$CaseContactsTable, CaseContact> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CaseContactsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _caseIdMeta = const VerificationMeta('caseId');
+  @override
+  late final GeneratedColumn<int> caseId = GeneratedColumn<int>(
+    'case_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cases (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Client'),
+  );
+  static const VerificationMeta _isPrimaryMeta = const VerificationMeta(
+    'isPrimary',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrimary = GeneratedColumn<bool>(
+    'is_primary',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_primary" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    caseId,
+    name,
+    phone,
+    role,
+    isPrimary,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'case_contacts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CaseContact> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('case_id')) {
+      context.handle(
+        _caseIdMeta,
+        caseId.isAcceptableOrUnknown(data['case_id']!, _caseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_caseIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_phoneMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    }
+    if (data.containsKey('is_primary')) {
+      context.handle(
+        _isPrimaryMeta,
+        isPrimary.isAcceptableOrUnknown(data['is_primary']!, _isPrimaryMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CaseContact map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CaseContact(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      caseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}case_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      isPrimary: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_primary'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CaseContactsTable createAlias(String alias) {
+    return $CaseContactsTable(attachedDatabase, alias);
+  }
+}
+
+class CaseContact extends DataClass implements Insertable<CaseContact> {
+  final int id;
+  final int caseId;
+  final String name;
+  final String phone;
+  final String role;
+  final bool isPrimary;
+  final String createdAt;
+  const CaseContact({
+    required this.id,
+    required this.caseId,
+    required this.name,
+    required this.phone,
+    required this.role,
+    required this.isPrimary,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['case_id'] = Variable<int>(caseId);
+    map['name'] = Variable<String>(name);
+    map['phone'] = Variable<String>(phone);
+    map['role'] = Variable<String>(role);
+    map['is_primary'] = Variable<bool>(isPrimary);
+    map['created_at'] = Variable<String>(createdAt);
+    return map;
+  }
+
+  CaseContactsCompanion toCompanion(bool nullToAbsent) {
+    return CaseContactsCompanion(
+      id: Value(id),
+      caseId: Value(caseId),
+      name: Value(name),
+      phone: Value(phone),
+      role: Value(role),
+      isPrimary: Value(isPrimary),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CaseContact.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CaseContact(
+      id: serializer.fromJson<int>(json['id']),
+      caseId: serializer.fromJson<int>(json['caseId']),
+      name: serializer.fromJson<String>(json['name']),
+      phone: serializer.fromJson<String>(json['phone']),
+      role: serializer.fromJson<String>(json['role']),
+      isPrimary: serializer.fromJson<bool>(json['isPrimary']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'caseId': serializer.toJson<int>(caseId),
+      'name': serializer.toJson<String>(name),
+      'phone': serializer.toJson<String>(phone),
+      'role': serializer.toJson<String>(role),
+      'isPrimary': serializer.toJson<bool>(isPrimary),
+      'createdAt': serializer.toJson<String>(createdAt),
+    };
+  }
+
+  CaseContact copyWith({
+    int? id,
+    int? caseId,
+    String? name,
+    String? phone,
+    String? role,
+    bool? isPrimary,
+    String? createdAt,
+  }) => CaseContact(
+    id: id ?? this.id,
+    caseId: caseId ?? this.caseId,
+    name: name ?? this.name,
+    phone: phone ?? this.phone,
+    role: role ?? this.role,
+    isPrimary: isPrimary ?? this.isPrimary,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CaseContact copyWithCompanion(CaseContactsCompanion data) {
+    return CaseContact(
+      id: data.id.present ? data.id.value : this.id,
+      caseId: data.caseId.present ? data.caseId.value : this.caseId,
+      name: data.name.present ? data.name.value : this.name,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      role: data.role.present ? data.role.value : this.role,
+      isPrimary: data.isPrimary.present ? data.isPrimary.value : this.isPrimary,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaseContact(')
+          ..write('id: $id, ')
+          ..write('caseId: $caseId, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('role: $role, ')
+          ..write('isPrimary: $isPrimary, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, caseId, name, phone, role, isPrimary, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaseContact &&
+          other.id == this.id &&
+          other.caseId == this.caseId &&
+          other.name == this.name &&
+          other.phone == this.phone &&
+          other.role == this.role &&
+          other.isPrimary == this.isPrimary &&
+          other.createdAt == this.createdAt);
+}
+
+class CaseContactsCompanion extends UpdateCompanion<CaseContact> {
+  final Value<int> id;
+  final Value<int> caseId;
+  final Value<String> name;
+  final Value<String> phone;
+  final Value<String> role;
+  final Value<bool> isPrimary;
+  final Value<String> createdAt;
+  const CaseContactsCompanion({
+    this.id = const Value.absent(),
+    this.caseId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.role = const Value.absent(),
+    this.isPrimary = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  CaseContactsCompanion.insert({
+    this.id = const Value.absent(),
+    required int caseId,
+    required String name,
+    required String phone,
+    this.role = const Value.absent(),
+    this.isPrimary = const Value.absent(),
+    required String createdAt,
+  }) : caseId = Value(caseId),
+       name = Value(name),
+       phone = Value(phone),
+       createdAt = Value(createdAt);
+  static Insertable<CaseContact> custom({
+    Expression<int>? id,
+    Expression<int>? caseId,
+    Expression<String>? name,
+    Expression<String>? phone,
+    Expression<String>? role,
+    Expression<bool>? isPrimary,
+    Expression<String>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (caseId != null) 'case_id': caseId,
+      if (name != null) 'name': name,
+      if (phone != null) 'phone': phone,
+      if (role != null) 'role': role,
+      if (isPrimary != null) 'is_primary': isPrimary,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  CaseContactsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? caseId,
+    Value<String>? name,
+    Value<String>? phone,
+    Value<String>? role,
+    Value<bool>? isPrimary,
+    Value<String>? createdAt,
+  }) {
+    return CaseContactsCompanion(
+      id: id ?? this.id,
+      caseId: caseId ?? this.caseId,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      role: role ?? this.role,
+      isPrimary: isPrimary ?? this.isPrimary,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (caseId.present) {
+      map['case_id'] = Variable<int>(caseId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (isPrimary.present) {
+      map['is_primary'] = Variable<bool>(isPrimary.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaseContactsCompanion(')
+          ..write('id: $id, ')
+          ..write('caseId: $caseId, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('role: $role, ')
+          ..write('isPrimary: $isPrimary, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _caseIdMeta = const VerificationMeta('caseId');
+  @override
+  late final GeneratedColumn<int> caseId = GeneratedColumn<int>(
+    'case_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cases (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('fee_received'),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    caseId,
+    kind,
+    amount,
+    date,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Payment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('case_id')) {
+      context.handle(
+        _caseIdMeta,
+        caseId.isAcceptableOrUnknown(data['case_id']!, _caseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_caseIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Payment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Payment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      caseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}case_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PaymentsTable createAlias(String alias) {
+    return $PaymentsTable(attachedDatabase, alias);
+  }
+}
+
+class Payment extends DataClass implements Insertable<Payment> {
+  final int id;
+  final int caseId;
+  final String kind;
+  final double amount;
+  final String date;
+  final String? note;
+  final String createdAt;
+  const Payment({
+    required this.id,
+    required this.caseId,
+    required this.kind,
+    required this.amount,
+    required this.date,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['case_id'] = Variable<int>(caseId);
+    map['kind'] = Variable<String>(kind);
+    map['amount'] = Variable<double>(amount);
+    map['date'] = Variable<String>(date);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    return map;
+  }
+
+  PaymentsCompanion toCompanion(bool nullToAbsent) {
+    return PaymentsCompanion(
+      id: Value(id),
+      caseId: Value(caseId),
+      kind: Value(kind),
+      amount: Value(amount),
+      date: Value(date),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Payment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Payment(
+      id: serializer.fromJson<int>(json['id']),
+      caseId: serializer.fromJson<int>(json['caseId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      amount: serializer.fromJson<double>(json['amount']),
+      date: serializer.fromJson<String>(json['date']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'caseId': serializer.toJson<int>(caseId),
+      'kind': serializer.toJson<String>(kind),
+      'amount': serializer.toJson<double>(amount),
+      'date': serializer.toJson<String>(date),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<String>(createdAt),
+    };
+  }
+
+  Payment copyWith({
+    int? id,
+    int? caseId,
+    String? kind,
+    double? amount,
+    String? date,
+    Value<String?> note = const Value.absent(),
+    String? createdAt,
+  }) => Payment(
+    id: id ?? this.id,
+    caseId: caseId ?? this.caseId,
+    kind: kind ?? this.kind,
+    amount: amount ?? this.amount,
+    date: date ?? this.date,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Payment copyWithCompanion(PaymentsCompanion data) {
+    return Payment(
+      id: data.id.present ? data.id.value : this.id,
+      caseId: data.caseId.present ? data.caseId.value : this.caseId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Payment(')
+          ..write('id: $id, ')
+          ..write('caseId: $caseId, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, caseId, kind, amount, date, note, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Payment &&
+          other.id == this.id &&
+          other.caseId == this.caseId &&
+          other.kind == this.kind &&
+          other.amount == this.amount &&
+          other.date == this.date &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class PaymentsCompanion extends UpdateCompanion<Payment> {
+  final Value<int> id;
+  final Value<int> caseId;
+  final Value<String> kind;
+  final Value<double> amount;
+  final Value<String> date;
+  final Value<String?> note;
+  final Value<String> createdAt;
+  const PaymentsCompanion({
+    this.id = const Value.absent(),
+    this.caseId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PaymentsCompanion.insert({
+    this.id = const Value.absent(),
+    required int caseId,
+    this.kind = const Value.absent(),
+    required double amount,
+    required String date,
+    this.note = const Value.absent(),
+    required String createdAt,
+  }) : caseId = Value(caseId),
+       amount = Value(amount),
+       date = Value(date),
+       createdAt = Value(createdAt);
+  static Insertable<Payment> custom({
+    Expression<int>? id,
+    Expression<int>? caseId,
+    Expression<String>? kind,
+    Expression<double>? amount,
+    Expression<String>? date,
+    Expression<String>? note,
+    Expression<String>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (caseId != null) 'case_id': caseId,
+      if (kind != null) 'kind': kind,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PaymentsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? caseId,
+    Value<String>? kind,
+    Value<double>? amount,
+    Value<String>? date,
+    Value<String?>? note,
+    Value<String>? createdAt,
+  }) {
+    return PaymentsCompanion(
+      id: id ?? this.id,
+      caseId: caseId ?? this.caseId,
+      kind: kind ?? this.kind,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (caseId.present) {
+      map['case_id'] = Variable<int>(caseId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('caseId: $caseId, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CaseDeadlinesTable extends CaseDeadlines
+    with TableInfo<$CaseDeadlinesTable, CaseDeadline> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CaseDeadlinesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _caseIdMeta = const VerificationMeta('caseId');
+  @override
+  late final GeneratedColumn<int> caseId = GeneratedColumn<int>(
+    'case_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cases (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('appeal'),
+  );
+  static const VerificationMeta _baseDateMeta = const VerificationMeta(
+    'baseDate',
+  );
+  @override
+  late final GeneratedColumn<String> baseDate = GeneratedColumn<String>(
+    'base_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<String> dueDate = GeneratedColumn<String>(
+    'due_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodLabelMeta = const VerificationMeta(
+    'periodLabel',
+  );
+  @override
+  late final GeneratedColumn<String> periodLabel = GeneratedColumn<String>(
+    'period_label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedMeta = const VerificationMeta(
+    'completed',
+  );
+  @override
+  late final GeneratedColumn<bool> completed = GeneratedColumn<bool>(
+    'completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    caseId,
+    title,
+    kind,
+    baseDate,
+    dueDate,
+    periodLabel,
+    completed,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'case_deadlines';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CaseDeadline> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('case_id')) {
+      context.handle(
+        _caseIdMeta,
+        caseId.isAcceptableOrUnknown(data['case_id']!, _caseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_caseIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('base_date')) {
+      context.handle(
+        _baseDateMeta,
+        baseDate.isAcceptableOrUnknown(data['base_date']!, _baseDateMeta),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDateMeta);
+    }
+    if (data.containsKey('period_label')) {
+      context.handle(
+        _periodLabelMeta,
+        periodLabel.isAcceptableOrUnknown(
+          data['period_label']!,
+          _periodLabelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed')) {
+      context.handle(
+        _completedMeta,
+        completed.isAcceptableOrUnknown(data['completed']!, _completedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CaseDeadline map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CaseDeadline(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      caseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}case_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      baseDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_date'],
+      ),
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_date'],
+      )!,
+      periodLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period_label'],
+      ),
+      completed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}completed'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CaseDeadlinesTable createAlias(String alias) {
+    return $CaseDeadlinesTable(attachedDatabase, alias);
+  }
+}
+
+class CaseDeadline extends DataClass implements Insertable<CaseDeadline> {
+  final int id;
+  final int caseId;
+  final String title;
+  final String kind;
+  final String? baseDate;
+  final String dueDate;
+  final String? periodLabel;
+  final bool completed;
+  final String createdAt;
+  const CaseDeadline({
+    required this.id,
+    required this.caseId,
+    required this.title,
+    required this.kind,
+    this.baseDate,
+    required this.dueDate,
+    this.periodLabel,
+    required this.completed,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['case_id'] = Variable<int>(caseId);
+    map['title'] = Variable<String>(title);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || baseDate != null) {
+      map['base_date'] = Variable<String>(baseDate);
+    }
+    map['due_date'] = Variable<String>(dueDate);
+    if (!nullToAbsent || periodLabel != null) {
+      map['period_label'] = Variable<String>(periodLabel);
+    }
+    map['completed'] = Variable<bool>(completed);
+    map['created_at'] = Variable<String>(createdAt);
+    return map;
+  }
+
+  CaseDeadlinesCompanion toCompanion(bool nullToAbsent) {
+    return CaseDeadlinesCompanion(
+      id: Value(id),
+      caseId: Value(caseId),
+      title: Value(title),
+      kind: Value(kind),
+      baseDate: baseDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseDate),
+      dueDate: Value(dueDate),
+      periodLabel: periodLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(periodLabel),
+      completed: Value(completed),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CaseDeadline.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CaseDeadline(
+      id: serializer.fromJson<int>(json['id']),
+      caseId: serializer.fromJson<int>(json['caseId']),
+      title: serializer.fromJson<String>(json['title']),
+      kind: serializer.fromJson<String>(json['kind']),
+      baseDate: serializer.fromJson<String?>(json['baseDate']),
+      dueDate: serializer.fromJson<String>(json['dueDate']),
+      periodLabel: serializer.fromJson<String?>(json['periodLabel']),
+      completed: serializer.fromJson<bool>(json['completed']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'caseId': serializer.toJson<int>(caseId),
+      'title': serializer.toJson<String>(title),
+      'kind': serializer.toJson<String>(kind),
+      'baseDate': serializer.toJson<String?>(baseDate),
+      'dueDate': serializer.toJson<String>(dueDate),
+      'periodLabel': serializer.toJson<String?>(periodLabel),
+      'completed': serializer.toJson<bool>(completed),
+      'createdAt': serializer.toJson<String>(createdAt),
+    };
+  }
+
+  CaseDeadline copyWith({
+    int? id,
+    int? caseId,
+    String? title,
+    String? kind,
+    Value<String?> baseDate = const Value.absent(),
+    String? dueDate,
+    Value<String?> periodLabel = const Value.absent(),
+    bool? completed,
+    String? createdAt,
+  }) => CaseDeadline(
+    id: id ?? this.id,
+    caseId: caseId ?? this.caseId,
+    title: title ?? this.title,
+    kind: kind ?? this.kind,
+    baseDate: baseDate.present ? baseDate.value : this.baseDate,
+    dueDate: dueDate ?? this.dueDate,
+    periodLabel: periodLabel.present ? periodLabel.value : this.periodLabel,
+    completed: completed ?? this.completed,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CaseDeadline copyWithCompanion(CaseDeadlinesCompanion data) {
+    return CaseDeadline(
+      id: data.id.present ? data.id.value : this.id,
+      caseId: data.caseId.present ? data.caseId.value : this.caseId,
+      title: data.title.present ? data.title.value : this.title,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      baseDate: data.baseDate.present ? data.baseDate.value : this.baseDate,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      periodLabel: data.periodLabel.present
+          ? data.periodLabel.value
+          : this.periodLabel,
+      completed: data.completed.present ? data.completed.value : this.completed,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaseDeadline(')
+          ..write('id: $id, ')
+          ..write('caseId: $caseId, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('baseDate: $baseDate, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('periodLabel: $periodLabel, ')
+          ..write('completed: $completed, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    caseId,
+    title,
+    kind,
+    baseDate,
+    dueDate,
+    periodLabel,
+    completed,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaseDeadline &&
+          other.id == this.id &&
+          other.caseId == this.caseId &&
+          other.title == this.title &&
+          other.kind == this.kind &&
+          other.baseDate == this.baseDate &&
+          other.dueDate == this.dueDate &&
+          other.periodLabel == this.periodLabel &&
+          other.completed == this.completed &&
+          other.createdAt == this.createdAt);
+}
+
+class CaseDeadlinesCompanion extends UpdateCompanion<CaseDeadline> {
+  final Value<int> id;
+  final Value<int> caseId;
+  final Value<String> title;
+  final Value<String> kind;
+  final Value<String?> baseDate;
+  final Value<String> dueDate;
+  final Value<String?> periodLabel;
+  final Value<bool> completed;
+  final Value<String> createdAt;
+  const CaseDeadlinesCompanion({
+    this.id = const Value.absent(),
+    this.caseId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.baseDate = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.periodLabel = const Value.absent(),
+    this.completed = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  CaseDeadlinesCompanion.insert({
+    this.id = const Value.absent(),
+    required int caseId,
+    required String title,
+    this.kind = const Value.absent(),
+    this.baseDate = const Value.absent(),
+    required String dueDate,
+    this.periodLabel = const Value.absent(),
+    this.completed = const Value.absent(),
+    required String createdAt,
+  }) : caseId = Value(caseId),
+       title = Value(title),
+       dueDate = Value(dueDate),
+       createdAt = Value(createdAt);
+  static Insertable<CaseDeadline> custom({
+    Expression<int>? id,
+    Expression<int>? caseId,
+    Expression<String>? title,
+    Expression<String>? kind,
+    Expression<String>? baseDate,
+    Expression<String>? dueDate,
+    Expression<String>? periodLabel,
+    Expression<bool>? completed,
+    Expression<String>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (caseId != null) 'case_id': caseId,
+      if (title != null) 'title': title,
+      if (kind != null) 'kind': kind,
+      if (baseDate != null) 'base_date': baseDate,
+      if (dueDate != null) 'due_date': dueDate,
+      if (periodLabel != null) 'period_label': periodLabel,
+      if (completed != null) 'completed': completed,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  CaseDeadlinesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? caseId,
+    Value<String>? title,
+    Value<String>? kind,
+    Value<String?>? baseDate,
+    Value<String>? dueDate,
+    Value<String?>? periodLabel,
+    Value<bool>? completed,
+    Value<String>? createdAt,
+  }) {
+    return CaseDeadlinesCompanion(
+      id: id ?? this.id,
+      caseId: caseId ?? this.caseId,
+      title: title ?? this.title,
+      kind: kind ?? this.kind,
+      baseDate: baseDate ?? this.baseDate,
+      dueDate: dueDate ?? this.dueDate,
+      periodLabel: periodLabel ?? this.periodLabel,
+      completed: completed ?? this.completed,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (caseId.present) {
+      map['case_id'] = Variable<int>(caseId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (baseDate.present) {
+      map['base_date'] = Variable<String>(baseDate.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<String>(dueDate.value);
+    }
+    if (periodLabel.present) {
+      map['period_label'] = Variable<String>(periodLabel.value);
+    }
+    if (completed.present) {
+      map['completed'] = Variable<bool>(completed.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaseDeadlinesCompanion(')
+          ..write('id: $id, ')
+          ..write('caseId: $caseId, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('baseDate: $baseDate, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('periodLabel: $periodLabel, ')
+          ..write('completed: $completed, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   _$AppDatabase.connect(DatabaseConnection c) : super.connect(c);
@@ -4847,6 +6326,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $NotificationHistoryTable(this);
   late final $SyncedHearingsTable syncedHearings = $SyncedHearingsTable(this);
   late final $SyncLogsTable syncLogs = $SyncLogsTable(this);
+  late final $CaseContactsTable caseContacts = $CaseContactsTable(this);
+  late final $PaymentsTable payments = $PaymentsTable(this);
+  late final $CaseDeadlinesTable caseDeadlines = $CaseDeadlinesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4861,6 +6343,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     notificationHistory,
     syncedHearings,
     syncLogs,
+    caseContacts,
+    payments,
+    caseDeadlines,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4891,6 +6376,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('synced_hearings', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cases',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('case_contacts', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cases',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('payments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cases',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('case_deadlines', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -5181,6 +6687,7 @@ typedef $$CasesTableCreateCompanionBuilder =
       Value<String?> oppositeParty,
       Value<String?> oppositeCounsel,
       Value<String?> notes,
+      Value<double?> feeAgreed,
       required String createdAt,
       required String updatedAt,
     });
@@ -5202,6 +6709,7 @@ typedef $$CasesTableUpdateCompanionBuilder =
       Value<String?> oppositeParty,
       Value<String?> oppositeCounsel,
       Value<String?> notes,
+      Value<double?> feeAgreed,
       Value<String> createdAt,
       Value<String> updatedAt,
     });
@@ -5305,6 +6813,61 @@ final class $$CasesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$CaseContactsTable, List<CaseContact>>
+  _caseContactsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.caseContacts,
+    aliasName: $_aliasNameGenerator(db.cases.id, db.caseContacts.caseId),
+  );
+
+  $$CaseContactsTableProcessedTableManager get caseContactsRefs {
+    final manager = $$CaseContactsTableTableManager(
+      $_db,
+      $_db.caseContacts,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_caseContactsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PaymentsTable, List<Payment>> _paymentsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.payments,
+    aliasName: $_aliasNameGenerator(db.cases.id, db.payments.caseId),
+  );
+
+  $$PaymentsTableProcessedTableManager get paymentsRefs {
+    final manager = $$PaymentsTableTableManager(
+      $_db,
+      $_db.payments,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_paymentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CaseDeadlinesTable, List<CaseDeadline>>
+  _caseDeadlinesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.caseDeadlines,
+    aliasName: $_aliasNameGenerator(db.cases.id, db.caseDeadlines.caseId),
+  );
+
+  $$CaseDeadlinesTableProcessedTableManager get caseDeadlinesRefs {
+    final manager = $$CaseDeadlinesTableTableManager(
+      $_db,
+      $_db.caseDeadlines,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_caseDeadlinesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
@@ -5387,6 +6950,11 @@ class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get feeAgreed => $composableBuilder(
+    column: $table.feeAgreed,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5522,6 +7090,81 @@ class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
     );
     return f(composer);
   }
+
+  Expression<bool> caseContactsRefs(
+    Expression<bool> Function($$CaseContactsTableFilterComposer f) f,
+  ) {
+    final $$CaseContactsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseContacts,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseContactsTableFilterComposer(
+            $db: $db,
+            $table: $db.caseContacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> paymentsRefs(
+    Expression<bool> Function($$PaymentsTableFilterComposer f) f,
+  ) {
+    final $$PaymentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.payments,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentsTableFilterComposer(
+            $db: $db,
+            $table: $db.payments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> caseDeadlinesRefs(
+    Expression<bool> Function($$CaseDeadlinesTableFilterComposer f) f,
+  ) {
+    final $$CaseDeadlinesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseDeadlines,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseDeadlinesTableFilterComposer(
+            $db: $db,
+            $table: $db.caseDeadlines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CasesTableOrderingComposer
@@ -5605,6 +7248,11 @@ class $$CasesTableOrderingComposer
 
   ColumnOrderings<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get feeAgreed => $composableBuilder(
+    column: $table.feeAgreed,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5711,6 +7359,9 @@ class $$CasesTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<double> get feeAgreed =>
+      $composableBuilder(column: $table.feeAgreed, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -5840,6 +7491,81 @@ class $$CasesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> caseContactsRefs<T extends Object>(
+    Expression<T> Function($$CaseContactsTableAnnotationComposer a) f,
+  ) {
+    final $$CaseContactsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseContacts,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseContactsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.caseContacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> paymentsRefs<T extends Object>(
+    Expression<T> Function($$PaymentsTableAnnotationComposer a) f,
+  ) {
+    final $$PaymentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.payments,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.payments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> caseDeadlinesRefs<T extends Object>(
+    Expression<T> Function($$CaseDeadlinesTableAnnotationComposer a) f,
+  ) {
+    final $$CaseDeadlinesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseDeadlines,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseDeadlinesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.caseDeadlines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CasesTableTableManager
@@ -5861,6 +7587,9 @@ class $$CasesTableTableManager
             bool documentFoldersRefs,
             bool activityLogRefs,
             bool syncedHearingsRefs,
+            bool caseContactsRefs,
+            bool paymentsRefs,
+            bool caseDeadlinesRefs,
           })
         > {
   $$CasesTableTableManager(_$AppDatabase db, $CasesTable table)
@@ -5892,6 +7621,7 @@ class $$CasesTableTableManager
                 Value<String?> oppositeParty = const Value.absent(),
                 Value<String?> oppositeCounsel = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<double?> feeAgreed = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
               }) => CasesCompanion(
@@ -5911,6 +7641,7 @@ class $$CasesTableTableManager
                 oppositeParty: oppositeParty,
                 oppositeCounsel: oppositeCounsel,
                 notes: notes,
+                feeAgreed: feeAgreed,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -5932,6 +7663,7 @@ class $$CasesTableTableManager
                 Value<String?> oppositeParty = const Value.absent(),
                 Value<String?> oppositeCounsel = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<double?> feeAgreed = const Value.absent(),
                 required String createdAt,
                 required String updatedAt,
               }) => CasesCompanion.insert(
@@ -5951,6 +7683,7 @@ class $$CasesTableTableManager
                 oppositeParty: oppositeParty,
                 oppositeCounsel: oppositeCounsel,
                 notes: notes,
+                feeAgreed: feeAgreed,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -5967,6 +7700,9 @@ class $$CasesTableTableManager
                 documentFoldersRefs = false,
                 activityLogRefs = false,
                 syncedHearingsRefs = false,
+                caseContactsRefs = false,
+                paymentsRefs = false,
+                caseDeadlinesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -5975,6 +7711,9 @@ class $$CasesTableTableManager
                     if (documentFoldersRefs) db.documentFolders,
                     if (activityLogRefs) db.activityLog,
                     if (syncedHearingsRefs) db.syncedHearings,
+                    if (caseContactsRefs) db.caseContacts,
+                    if (paymentsRefs) db.payments,
+                    if (caseDeadlinesRefs) db.caseDeadlines,
                   ],
                   addJoins:
                       <
@@ -6090,6 +7829,65 @@ class $$CasesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (caseContactsRefs)
+                        await $_getPrefetchedData<
+                          Case,
+                          $CasesTable,
+                          CaseContact
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._caseContactsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).caseContactsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.caseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (paymentsRefs)
+                        await $_getPrefetchedData<Case, $CasesTable, Payment>(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._paymentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.caseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (caseDeadlinesRefs)
+                        await $_getPrefetchedData<
+                          Case,
+                          $CasesTable,
+                          CaseDeadline
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._caseDeadlinesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).caseDeadlinesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.caseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -6116,6 +7914,9 @@ typedef $$CasesTableProcessedTableManager =
         bool documentFoldersRefs,
         bool activityLogRefs,
         bool syncedHearingsRefs,
+        bool caseContactsRefs,
+        bool paymentsRefs,
+        bool caseDeadlinesRefs,
       })
     >;
 typedef $$HearingsTableCreateCompanionBuilder =
@@ -8592,6 +10393,1100 @@ typedef $$SyncLogsTableProcessedTableManager =
       SyncLog,
       PrefetchHooks Function()
     >;
+typedef $$CaseContactsTableCreateCompanionBuilder =
+    CaseContactsCompanion Function({
+      Value<int> id,
+      required int caseId,
+      required String name,
+      required String phone,
+      Value<String> role,
+      Value<bool> isPrimary,
+      required String createdAt,
+    });
+typedef $$CaseContactsTableUpdateCompanionBuilder =
+    CaseContactsCompanion Function({
+      Value<int> id,
+      Value<int> caseId,
+      Value<String> name,
+      Value<String> phone,
+      Value<String> role,
+      Value<bool> isPrimary,
+      Value<String> createdAt,
+    });
+
+final class $$CaseContactsTableReferences
+    extends BaseReferences<_$AppDatabase, $CaseContactsTable, CaseContact> {
+  $$CaseContactsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CasesTable _caseIdTable(_$AppDatabase db) => db.cases.createAlias(
+    $_aliasNameGenerator(db.caseContacts.caseId, db.cases.id),
+  );
+
+  $$CasesTableProcessedTableManager get caseId {
+    final $_column = $_itemColumn<int>('case_id')!;
+
+    final manager = $$CasesTableTableManager(
+      $_db,
+      $_db.cases,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_caseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CaseContactsTableFilterComposer
+    extends Composer<_$AppDatabase, $CaseContactsTable> {
+  $$CaseContactsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPrimary => $composableBuilder(
+    column: $table.isPrimary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CasesTableFilterComposer get caseId {
+    final $$CasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableFilterComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseContactsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CaseContactsTable> {
+  $$CaseContactsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPrimary => $composableBuilder(
+    column: $table.isPrimary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CasesTableOrderingComposer get caseId {
+    final $$CasesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseContactsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CaseContactsTable> {
+  $$CaseContactsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPrimary =>
+      $composableBuilder(column: $table.isPrimary, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$CasesTableAnnotationComposer get caseId {
+    final $$CasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseContactsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CaseContactsTable,
+          CaseContact,
+          $$CaseContactsTableFilterComposer,
+          $$CaseContactsTableOrderingComposer,
+          $$CaseContactsTableAnnotationComposer,
+          $$CaseContactsTableCreateCompanionBuilder,
+          $$CaseContactsTableUpdateCompanionBuilder,
+          (CaseContact, $$CaseContactsTableReferences),
+          CaseContact,
+          PrefetchHooks Function({bool caseId})
+        > {
+  $$CaseContactsTableTableManager(_$AppDatabase db, $CaseContactsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CaseContactsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CaseContactsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CaseContactsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> caseId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> phone = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<bool> isPrimary = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+              }) => CaseContactsCompanion(
+                id: id,
+                caseId: caseId,
+                name: name,
+                phone: phone,
+                role: role,
+                isPrimary: isPrimary,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int caseId,
+                required String name,
+                required String phone,
+                Value<String> role = const Value.absent(),
+                Value<bool> isPrimary = const Value.absent(),
+                required String createdAt,
+              }) => CaseContactsCompanion.insert(
+                id: id,
+                caseId: caseId,
+                name: name,
+                phone: phone,
+                role: role,
+                isPrimary: isPrimary,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$CaseContactsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({caseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (caseId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.caseId,
+                                referencedTable: $$CaseContactsTableReferences
+                                    ._caseIdTable(db),
+                                referencedColumn: $$CaseContactsTableReferences
+                                    ._caseIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CaseContactsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CaseContactsTable,
+      CaseContact,
+      $$CaseContactsTableFilterComposer,
+      $$CaseContactsTableOrderingComposer,
+      $$CaseContactsTableAnnotationComposer,
+      $$CaseContactsTableCreateCompanionBuilder,
+      $$CaseContactsTableUpdateCompanionBuilder,
+      (CaseContact, $$CaseContactsTableReferences),
+      CaseContact,
+      PrefetchHooks Function({bool caseId})
+    >;
+typedef $$PaymentsTableCreateCompanionBuilder =
+    PaymentsCompanion Function({
+      Value<int> id,
+      required int caseId,
+      Value<String> kind,
+      required double amount,
+      required String date,
+      Value<String?> note,
+      required String createdAt,
+    });
+typedef $$PaymentsTableUpdateCompanionBuilder =
+    PaymentsCompanion Function({
+      Value<int> id,
+      Value<int> caseId,
+      Value<String> kind,
+      Value<double> amount,
+      Value<String> date,
+      Value<String?> note,
+      Value<String> createdAt,
+    });
+
+final class $$PaymentsTableReferences
+    extends BaseReferences<_$AppDatabase, $PaymentsTable, Payment> {
+  $$PaymentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CasesTable _caseIdTable(_$AppDatabase db) => db.cases.createAlias(
+    $_aliasNameGenerator(db.payments.caseId, db.cases.id),
+  );
+
+  $$CasesTableProcessedTableManager get caseId {
+    final $_column = $_itemColumn<int>('case_id')!;
+
+    final manager = $$CasesTableTableManager(
+      $_db,
+      $_db.cases,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_caseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PaymentsTableFilterComposer
+    extends Composer<_$AppDatabase, $PaymentsTable> {
+  $$PaymentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CasesTableFilterComposer get caseId {
+    final $$CasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableFilterComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PaymentsTable> {
+  $$PaymentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CasesTableOrderingComposer get caseId {
+    final $$CasesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PaymentsTable> {
+  $$PaymentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$CasesTableAnnotationComposer get caseId {
+    final $$CasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaymentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PaymentsTable,
+          Payment,
+          $$PaymentsTableFilterComposer,
+          $$PaymentsTableOrderingComposer,
+          $$PaymentsTableAnnotationComposer,
+          $$PaymentsTableCreateCompanionBuilder,
+          $$PaymentsTableUpdateCompanionBuilder,
+          (Payment, $$PaymentsTableReferences),
+          Payment,
+          PrefetchHooks Function({bool caseId})
+        > {
+  $$PaymentsTableTableManager(_$AppDatabase db, $PaymentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaymentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaymentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PaymentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> caseId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+              }) => PaymentsCompanion(
+                id: id,
+                caseId: caseId,
+                kind: kind,
+                amount: amount,
+                date: date,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int caseId,
+                Value<String> kind = const Value.absent(),
+                required double amount,
+                required String date,
+                Value<String?> note = const Value.absent(),
+                required String createdAt,
+              }) => PaymentsCompanion.insert(
+                id: id,
+                caseId: caseId,
+                kind: kind,
+                amount: amount,
+                date: date,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PaymentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({caseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (caseId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.caseId,
+                                referencedTable: $$PaymentsTableReferences
+                                    ._caseIdTable(db),
+                                referencedColumn: $$PaymentsTableReferences
+                                    ._caseIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PaymentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PaymentsTable,
+      Payment,
+      $$PaymentsTableFilterComposer,
+      $$PaymentsTableOrderingComposer,
+      $$PaymentsTableAnnotationComposer,
+      $$PaymentsTableCreateCompanionBuilder,
+      $$PaymentsTableUpdateCompanionBuilder,
+      (Payment, $$PaymentsTableReferences),
+      Payment,
+      PrefetchHooks Function({bool caseId})
+    >;
+typedef $$CaseDeadlinesTableCreateCompanionBuilder =
+    CaseDeadlinesCompanion Function({
+      Value<int> id,
+      required int caseId,
+      required String title,
+      Value<String> kind,
+      Value<String?> baseDate,
+      required String dueDate,
+      Value<String?> periodLabel,
+      Value<bool> completed,
+      required String createdAt,
+    });
+typedef $$CaseDeadlinesTableUpdateCompanionBuilder =
+    CaseDeadlinesCompanion Function({
+      Value<int> id,
+      Value<int> caseId,
+      Value<String> title,
+      Value<String> kind,
+      Value<String?> baseDate,
+      Value<String> dueDate,
+      Value<String?> periodLabel,
+      Value<bool> completed,
+      Value<String> createdAt,
+    });
+
+final class $$CaseDeadlinesTableReferences
+    extends BaseReferences<_$AppDatabase, $CaseDeadlinesTable, CaseDeadline> {
+  $$CaseDeadlinesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CasesTable _caseIdTable(_$AppDatabase db) => db.cases.createAlias(
+    $_aliasNameGenerator(db.caseDeadlines.caseId, db.cases.id),
+  );
+
+  $$CasesTableProcessedTableManager get caseId {
+    final $_column = $_itemColumn<int>('case_id')!;
+
+    final manager = $$CasesTableTableManager(
+      $_db,
+      $_db.cases,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_caseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CaseDeadlinesTableFilterComposer
+    extends Composer<_$AppDatabase, $CaseDeadlinesTable> {
+  $$CaseDeadlinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseDate => $composableBuilder(
+    column: $table.baseDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get periodLabel => $composableBuilder(
+    column: $table.periodLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CasesTableFilterComposer get caseId {
+    final $$CasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableFilterComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseDeadlinesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CaseDeadlinesTable> {
+  $$CaseDeadlinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseDate => $composableBuilder(
+    column: $table.baseDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get periodLabel => $composableBuilder(
+    column: $table.periodLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CasesTableOrderingComposer get caseId {
+    final $$CasesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseDeadlinesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CaseDeadlinesTable> {
+  $$CaseDeadlinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get baseDate =>
+      $composableBuilder(column: $table.baseDate, builder: (column) => column);
+
+  GeneratedColumn<String> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<String> get periodLabel => $composableBuilder(
+    column: $table.periodLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get completed =>
+      $composableBuilder(column: $table.completed, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$CasesTableAnnotationComposer get caseId {
+    final $$CasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseDeadlinesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CaseDeadlinesTable,
+          CaseDeadline,
+          $$CaseDeadlinesTableFilterComposer,
+          $$CaseDeadlinesTableOrderingComposer,
+          $$CaseDeadlinesTableAnnotationComposer,
+          $$CaseDeadlinesTableCreateCompanionBuilder,
+          $$CaseDeadlinesTableUpdateCompanionBuilder,
+          (CaseDeadline, $$CaseDeadlinesTableReferences),
+          CaseDeadline,
+          PrefetchHooks Function({bool caseId})
+        > {
+  $$CaseDeadlinesTableTableManager(_$AppDatabase db, $CaseDeadlinesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CaseDeadlinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CaseDeadlinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CaseDeadlinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> caseId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> baseDate = const Value.absent(),
+                Value<String> dueDate = const Value.absent(),
+                Value<String?> periodLabel = const Value.absent(),
+                Value<bool> completed = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+              }) => CaseDeadlinesCompanion(
+                id: id,
+                caseId: caseId,
+                title: title,
+                kind: kind,
+                baseDate: baseDate,
+                dueDate: dueDate,
+                periodLabel: periodLabel,
+                completed: completed,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int caseId,
+                required String title,
+                Value<String> kind = const Value.absent(),
+                Value<String?> baseDate = const Value.absent(),
+                required String dueDate,
+                Value<String?> periodLabel = const Value.absent(),
+                Value<bool> completed = const Value.absent(),
+                required String createdAt,
+              }) => CaseDeadlinesCompanion.insert(
+                id: id,
+                caseId: caseId,
+                title: title,
+                kind: kind,
+                baseDate: baseDate,
+                dueDate: dueDate,
+                periodLabel: periodLabel,
+                completed: completed,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$CaseDeadlinesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({caseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (caseId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.caseId,
+                                referencedTable: $$CaseDeadlinesTableReferences
+                                    ._caseIdTable(db),
+                                referencedColumn: $$CaseDeadlinesTableReferences
+                                    ._caseIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CaseDeadlinesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CaseDeadlinesTable,
+      CaseDeadline,
+      $$CaseDeadlinesTableFilterComposer,
+      $$CaseDeadlinesTableOrderingComposer,
+      $$CaseDeadlinesTableAnnotationComposer,
+      $$CaseDeadlinesTableCreateCompanionBuilder,
+      $$CaseDeadlinesTableUpdateCompanionBuilder,
+      (CaseDeadline, $$CaseDeadlinesTableReferences),
+      CaseDeadline,
+      PrefetchHooks Function({bool caseId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8614,4 +11509,10 @@ class $AppDatabaseManager {
       $$SyncedHearingsTableTableManager(_db, _db.syncedHearings);
   $$SyncLogsTableTableManager get syncLogs =>
       $$SyncLogsTableTableManager(_db, _db.syncLogs);
+  $$CaseContactsTableTableManager get caseContacts =>
+      $$CaseContactsTableTableManager(_db, _db.caseContacts);
+  $$PaymentsTableTableManager get payments =>
+      $$PaymentsTableTableManager(_db, _db.payments);
+  $$CaseDeadlinesTableTableManager get caseDeadlines =>
+      $$CaseDeadlinesTableTableManager(_db, _db.caseDeadlines);
 }

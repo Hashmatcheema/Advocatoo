@@ -7,10 +7,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../database/app_database.dart';
 import '../../services/hearing_reminder_service.dart';
 import '../../utils/constants.dart';
+import '../deadlines/deadlines_screen.dart';
 import '../documents/document_folder_screen.dart';
+import '../fees/fees_screen.dart';
 import '../hearings/add_edit_hearing_screen.dart';
 import '../hearings/hearing_detail_screen.dart';
 import 'add_edit_case_screen.dart';
+import 'case_contacts_section.dart';
 
 class CaseDetailScreen extends StatefulWidget {
   const CaseDetailScreen({super.key, required this.caseId});
@@ -352,6 +355,12 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
               ),
             ),
         ]),
+        CaseContactsSection(caseId: widget.caseId),
+        const SizedBox(height: 24),
+        _feesCard(c),
+        const SizedBox(height: 12),
+        _deadlinesCard(),
+        const SizedBox(height: 24),
         _section('Court', [
           _row('Court', _court?.name ?? '—'),
           _row('Level', _court?.hierarchy ?? '—'),
@@ -360,6 +369,115 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
           _row('Courtroom', c.courtroomNumber ?? '—'),
         ]),
       ],
+    );
+  }
+
+  /// Compact fees summary that drills into the full ledger — keeps the
+  /// overview uncluttered while surfacing the outstanding balance.
+  Widget _feesCard(Case c) {
+    final money = NumberFormat.currency(
+      locale: 'en_PK',
+      symbol: 'Rs ',
+      decimalDigits: 0,
+    );
+    final cs = Theme.of(context).colorScheme;
+    return StreamBuilder<List<Payment>>(
+      stream: AppDatabase.instance.watchPaymentsForCase(widget.caseId),
+      builder: (context, snap) {
+        final received = (snap.data ?? [])
+            .where((p) => p.kind == 'fee_received')
+            .fold<double>(0, (a, p) => a + p.amount);
+        final agreed = c.feeAgreed ?? 0;
+        final outstanding = agreed - received;
+        final subtitle = agreed > 0
+            ? '${money.format(received)} received • ${money.format(outstanding)} outstanding'
+            : 'Set the agreed fee and track payments';
+        return Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: cs.primaryContainer,
+              child: Icon(Icons.payments_outlined, color: cs.onPrimaryContainer),
+            ),
+            title: const Text('Fees & payments'),
+            subtitle: Text(subtitle),
+            trailing: outstanding > 0 && agreed > 0
+                ? Text(
+                    money.format(outstanding),
+                    style: TextStyle(color: cs.error, fontWeight: FontWeight.bold),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => FeesScreen(caseId: widget.caseId),
+                ),
+              );
+              if (mounted) _load();
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _deadlinesCard() {
+    final cs = Theme.of(context).colorScheme;
+    return StreamBuilder<List<CaseDeadline>>(
+      stream: AppDatabase.instance.watchDeadlinesForCase(widget.caseId),
+      builder: (context, snap) {
+        final open = (snap.data ?? []).where((d) => !d.completed).toList()
+          ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+        String subtitle;
+        Color? accent;
+        if (open.isEmpty) {
+          subtitle = 'Track appeal windows & limitation dates';
+        } else {
+          final next = open.first;
+          final due = DateTime.tryParse(next.dueDate);
+          final days = due != null
+              ? DateTime(due.year, due.month, due.day)
+                  .difference(DateTime.now())
+                  .inDays
+              : null;
+          subtitle = days != null
+              ? '${next.title} — ${days < 0 ? 'overdue' : 'in $days day${days == 1 ? '' : 's'}'}'
+              : next.title;
+          if (days != null && days <= 10) accent = cs.error;
+        }
+        return Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: cs.tertiaryContainer,
+              child: Icon(Icons.event_available_outlined,
+                  color: cs.onTertiaryContainer),
+            ),
+            title: const Text('Deadlines & appeals'),
+            subtitle: Text(
+              subtitle,
+              style: accent != null ? TextStyle(color: accent) : null,
+            ),
+            trailing: open.isNotEmpty
+                ? CircleAvatar(
+                    radius: 12,
+                    backgroundColor: accent ?? cs.tertiary,
+                    child: Text(
+                      '${open.length}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DeadlinesScreen(caseId: widget.caseId),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

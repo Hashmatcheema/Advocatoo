@@ -39,6 +39,14 @@ Future<void> showDashboardSheet(BuildContext context) async {
                       showTodayHearingsSheet(context);
                     },
                   ),
+                  if (data.openDeadlines > 0) ...[
+                    const SizedBox(height: 8),
+                    _DeadlineAlert(data: data),
+                  ],
+                  if (data.totalOutstanding > 0) ...[
+                    const SizedBox(height: 8),
+                    _OutstandingTile(amount: data.totalOutstanding),
+                  ],
                   const SizedBox(height: 8),
                   _StatTile(label: 'Total cases', value: data.totalCases),
                   const SizedBox(height: 8),
@@ -197,6 +205,80 @@ class _TodayCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _OutstandingTile extends StatelessWidget {
+  const _OutstandingTile({required this.amount});
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final money = NumberFormat.currency(
+      locale: 'en_PK',
+      symbol: 'Rs ',
+      decimalDigits: 0,
+    );
+    return Card(
+      color: cs.surfaceContainerHighest,
+      child: ListTile(
+        leading: Icon(Icons.account_balance_wallet_outlined, color: cs.primary),
+        title: const Text('Fees outstanding'),
+        trailing: Text(
+          money.format(amount),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: cs.error,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DeadlineAlert extends StatelessWidget {
+  const _DeadlineAlert({required this.data});
+  final DashboardData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final due = data.nextDeadlineDate != null
+        ? DateTime.tryParse(data.nextDeadlineDate!)
+        : null;
+    final days = due != null
+        ? DateTime(due.year, due.month, due.day)
+            .difference(DateTime.now())
+            .inDays
+        : null;
+    final urgent = days != null && days <= 10;
+    return Card(
+      color: urgent ? cs.errorContainer : cs.tertiaryContainer,
+      child: ListTile(
+        leading: Icon(
+          Icons.event_available_outlined,
+          color: urgent ? cs.onErrorContainer : cs.onTertiaryContainer,
+        ),
+        title: Text(
+          '${data.openDeadlines} deadline${data.openDeadlines == 1 ? '' : 's'} pending',
+          style: TextStyle(
+            color: urgent ? cs.onErrorContainer : cs.onTertiaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: data.nextDeadlineTitle != null
+            ? Text(
+                days != null
+                    ? '${data.nextDeadlineTitle} — ${days < 0 ? 'overdue' : 'in $days day${days == 1 ? '' : 's'}'}'
+                    : data.nextDeadlineTitle!,
+                style: TextStyle(
+                  color: urgent ? cs.onErrorContainer : cs.onTertiaryContainer,
+                ),
+              )
+            : null,
       ),
     );
   }

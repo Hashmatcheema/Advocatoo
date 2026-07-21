@@ -11,6 +11,10 @@ class DashboardData {
     this.nextHearing,
     this.nextHearingCaseTitle,
     required this.casesAddedThisMonth,
+    required this.totalOutstanding,
+    required this.openDeadlines,
+    this.nextDeadlineTitle,
+    this.nextDeadlineDate,
   });
 
   final int totalCases;
@@ -23,6 +27,12 @@ class DashboardData {
   final Hearing? nextHearing;
   final String? nextHearingCaseTitle;
   final int casesAddedThisMonth;
+
+  /// Sum of (agreed fee − received) across cases with a fee set.
+  final double totalOutstanding;
+  final int openDeadlines;
+  final String? nextDeadlineTitle;
+  final String? nextDeadlineDate;
 
   static Future<DashboardData> load() async {
     final db = AppDatabase.instance;
@@ -67,10 +77,27 @@ class DashboardData {
         .where((c) => c.createdAt.startsWith(monthPrefix))
         .length;
 
+    // Outstanding fees across all cases that have an agreed fee.
+    double totalOutstanding = 0;
+    for (final c in cases) {
+      if (c.feeAgreed != null && c.feeAgreed! > 0) {
+        final received = await db.totalReceivedForCase(c.id);
+        final bal = c.feeAgreed! - received;
+        if (bal > 0) totalOutstanding += bal;
+      }
+    }
+
+    final openDeadlines = await db.getOpenDeadlines();
+    final nextDeadline = openDeadlines.isNotEmpty ? openDeadlines.first : null;
+
     return DashboardData(
       totalCases: totalCases,
       activeCases: activeCases,
       pendingHearings: pendingHearings,
+      totalOutstanding: totalOutstanding,
+      openDeadlines: openDeadlines.length,
+      nextDeadlineTitle: nextDeadline?.title,
+      nextDeadlineDate: nextDeadline?.dueDate,
       hearingsThisWeekCounts: counts,
       casesByType: casesByType,
       nextHearing: nextHearing,

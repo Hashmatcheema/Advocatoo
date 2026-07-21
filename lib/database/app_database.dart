@@ -34,8 +34,54 @@ class Cases extends Table {
   TextColumn get oppositeParty => text().nullable()();
   TextColumn get oppositeCounsel => text().nullable()();
   TextColumn get notes => text().nullable()();
+  // Total professional fee agreed with the client (rupees). Balance is this
+  // minus the sum of received payments.
+  RealColumn get feeAgreed => real().nullable()();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
+}
+
+/// Phone contacts attached to a case. A case can have several (client,
+/// opposing party, witness…) — each can receive WhatsApp updates.
+class CaseContacts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get caseId =>
+      integer().references(Cases, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+  TextColumn get phone => text()();
+  TextColumn get role =>
+      text().withDefault(const Constant('Client'))(); // Client/Party/Witness…
+  BoolColumn get isPrimary => boolean().withDefault(const Constant(false))();
+  TextColumn get createdAt => text()();
+}
+
+/// Money in/out per case: fee received or an expense (court fee, travel…).
+class Payments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get caseId =>
+      integer().references(Cases, #id, onDelete: KeyAction.cascade)();
+  TextColumn get kind =>
+      text().withDefault(const Constant('fee_received'))(); // fee_received|expense
+  RealColumn get amount => real()();
+  TextColumn get date => text()(); // ISO date
+  TextColumn get note => text().nullable()();
+  TextColumn get createdAt => text()();
+}
+
+/// Statutory deadlines (appeal windows, limitation) with a computed due date
+/// and reminders. The due date is conservative — see the appeal calculator.
+class CaseDeadlines extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get caseId =>
+      integer().references(Cases, #id, onDelete: KeyAction.cascade)();
+  TextColumn get title => text()();
+  TextColumn get kind =>
+      text().withDefault(const Constant('appeal'))(); // appeal|limitation|custom
+  TextColumn get baseDate => text().nullable()(); // ISO judgment/order date
+  TextColumn get dueDate => text()(); // ISO computed deadline
+  TextColumn get periodLabel => text().nullable()(); // e.g. "90 days — Art 156"
+  BoolColumn get completed => boolean().withDefault(const Constant(false))();
+  TextColumn get createdAt => text()();
 }
 
 class Hearings extends Table {
@@ -135,6 +181,9 @@ class SyncLogs extends Table {
     NotificationHistory,
     SyncedHearings,
     SyncLogs,
+    CaseContacts,
+    Payments,
+    CaseDeadlines,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -167,7 +216,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -224,6 +273,21 @@ class AppDatabase extends _$AppDatabase {
           'CREATE INDEX IF NOT EXISTS idx_cases_case_type ON cases(case_type)',
         );
       }
+      if (from < 8) {
+        await migrator.addColumn(cases, cases.feeAgreed);
+        await migrator.createTable(caseContacts);
+        await migrator.createTable(payments);
+        await migrator.createTable(caseDeadlines);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_contacts_case ON case_contacts(case_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_payments_case ON payments(case_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_deadlines_case ON case_deadlines(case_id)',
+        );
+      }
     },
   );
 
@@ -261,6 +325,10 @@ class AppDatabase extends _$AppDatabase {
     await (delete(documentFolders)..where((f) => f.caseId.equals(caseRow.id)))
         .go();
     await (delete(hearings)..where((h) => h.caseId.equals(caseRow.id))).go();
+    await (delete(caseContacts)..where((c) => c.caseId.equals(caseRow.id))).go();
+    await (delete(payments)..where((p) => p.caseId.equals(caseRow.id))).go();
+    await (delete(caseDeadlines)..where((d) => d.caseId.equals(caseRow.id)))
+        .go();
     await (update(syncedHearings)
           ..where((t) => t.linkedCaseId.equals(caseRow.id)))
         .write(const SyncedHearingsCompanion(linkedCaseId: Value(null)));
@@ -604,4 +672,67 @@ class AppDatabase extends _$AppDatabase {
             ..orderBy([(t) => OrderingTerm.desc(t.ranAt)])
             ..limit(limit))
           .watch();
+
+  // Case contacts
+  Future<int> insertCaseContact(CaseContactsCompanion c) =>
+      into(caseContacts).insert(c);
+  Future<bool> updateCaseContact(CaseContact c) =>
+      update(caseContacts).replace(c);
+  Future<int> deleteCaseContact(CaseContact c) =>
+      delete(caseContacts).delete(c);
+  Stream<List<CaseContact>> watchContactsForCase(int caseId) =>
+      (select(caseContacts)
+            ..where((c) => c.caseId.equals(caseId))
+            ..orderBy([
+              (c) => OrderingTerm.desc(c.isPrimary),
+              (c) => OrderingTerm(expression: c.id),
+            ]))
+          .watch();
+  Future<List<CaseContact>> getContactsForCase(int caseId) =>
+      (select(caseContacts)..where((c) => c.caseId.equals(caseId))).get();
+
+  // Payments
+  Future<int> insertPayment(PaymentsCompanion p) => into(payments).insert(p);
+  Future<int> deletePayment(Payment p) => delete(payments).delete(p);
+  Stream<List<Payment>> watchPaymentsForCase(int caseId) =>
+      (select(payments)
+            ..where((p) => p.caseId.equals(caseId))
+            ..orderBy([(p) => OrderingTerm.desc(p.date)]))
+          .watch();
+  Future<List<Payment>> getPaymentsForCase(int caseId) =>
+      (select(payments)..where((p) => p.caseId.equals(caseId))).get();
+
+  /// Total fee received (kind = fee_received) across all cases — powers the
+  /// "outstanding" figure on the dashboard.
+  Future<double> totalReceivedForCase(int caseId) async {
+    final rows = await (select(payments)
+          ..where((p) =>
+              p.caseId.equals(caseId) & p.kind.equals('fee_received')))
+        .get();
+    return rows.fold<double>(0, (a, p) => a + p.amount);
+  }
+
+  // Case deadlines
+  Future<int> insertDeadline(CaseDeadlinesCompanion d) =>
+      into(caseDeadlines).insert(d);
+  Future<bool> updateDeadline(CaseDeadline d) =>
+      update(caseDeadlines).replace(d);
+  Future<int> deleteDeadline(CaseDeadline d) =>
+      delete(caseDeadlines).delete(d);
+  Stream<List<CaseDeadline>> watchDeadlinesForCase(int caseId) =>
+      (select(caseDeadlines)
+            ..where((d) => d.caseId.equals(caseId))
+            ..orderBy([(d) => OrderingTerm(expression: d.dueDate)]))
+          .watch();
+  Future<List<CaseDeadline>> getDeadlinesForCase(int caseId) =>
+      (select(caseDeadlines)..where((d) => d.caseId.equals(caseId))).get();
+
+  /// Open (not completed) deadlines across all cases, soonest first — for the
+  /// dashboard/activity "upcoming deadlines" strip.
+  Future<List<CaseDeadline>> getOpenDeadlines({int limit = 50}) =>
+      (select(caseDeadlines)
+            ..where((d) => d.completed.equals(false))
+            ..orderBy([(d) => OrderingTerm(expression: d.dueDate)])
+            ..limit(limit))
+          .get();
 }
