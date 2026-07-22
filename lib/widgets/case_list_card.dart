@@ -39,6 +39,9 @@ class CaseListCard extends StatelessWidget {
       child: OpenContainer<void>(
         transitionType: ContainerTransitionType.fadeThrough,
         transitionDuration: AdvocatoMotion.containerTransform,
+        // Open the detail above the shell — the FAB and nav bar belong to the
+        // tab roots only.
+        useRootNavigator: true,
         closedColor: Theme.of(context).colorScheme.surface,
         openColor: Theme.of(context).colorScheme.surface,
         closedElevation: 0,
@@ -94,11 +97,14 @@ class _CardSurface extends StatelessWidget {
         ? AdvocatoStatus.active
         : AdvocatoStatus.closed;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AdvocatoRadius.card,
-      child: Card(
-        shape: const RoundedRectangleBorder(borderRadius: AdvocatoRadius.card),
+    // The Card inherits the themed surface + hairline border so every card
+    // reads as a distinct layer; InkWell sits inside so the ripple paints on
+    // the card itself.
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         child: Padding(
           padding: AdvocatoSpacing.card,
           child: Row(
@@ -274,7 +280,7 @@ class _StatusBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            item.isActive ? Icons.check_circle : Icons.lock,
+            item.isActive ? Icons.check_circle_rounded : Icons.lock_rounded,
             size: 10,
             color: color,
           ),

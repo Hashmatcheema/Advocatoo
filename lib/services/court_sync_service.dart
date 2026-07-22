@@ -250,9 +250,7 @@ class CourtSyncService {
           final cm = cat as Map<String, dynamic>;
           final id = _asInt(cm['id']);
           if (id != null) {
-            categories.add(
-              DsjCategory(id, cm['name']?.toString() ?? '—', jn),
-            );
+            categories.add(DsjCategory(id, cm['name']?.toString() ?? '—', jn));
           }
         }
       }
@@ -282,7 +280,11 @@ class CourtSyncService {
       );
       final problem = _responseProblem(resp);
       if (problem != null) {
-        await _logSync(CourtSyncSource.dsjPunjab, success: false, message: problem);
+        await _logSync(
+          CourtSyncSource.dsjPunjab,
+          success: false,
+          message: problem,
+        );
         return CourtSyncResult(
           success: false,
           hearings: const [],
@@ -335,7 +337,11 @@ class CourtSyncService {
       );
     } on Exception catch (e) {
       final friendly = _friendlyNetworkError(e);
-      await _logSync(CourtSyncSource.dsjPunjab, success: false, message: friendly);
+      await _logSync(
+        CourtSyncSource.dsjPunjab,
+        success: false,
+        message: friendly,
+      );
       return CourtSyncResult(
         success: false,
         hearings: const [],
@@ -346,42 +352,36 @@ class CourtSyncService {
 
   /// Every case in a court (with next hearing dates) — the "sync my court" flow.
   Future<CourtSyncResult> dsjSearchByCourt(int districtId, int courtId) =>
-      _dsjSearch(
-        {'district_id': '$districtId', 'court_id': '$courtId'},
-        emptyMessage: 'No cases found for this court.',
-      );
+      _dsjSearch({
+        'district_id': '$districtId',
+        'court_id': '$courtId',
+      }, emptyMessage: 'No cases found for this court.');
 
   Future<CourtSyncResult> dsjSearchByCaseNo(
     int districtId,
     String caseNo, {
     String? year,
-  }) => _dsjSearch(
-    {
-      'district_id': '$districtId',
-      'case_no': caseNo.trim(),
-      if (year != null && year.isNotEmpty) 'year': year.trim(),
-    },
-    emptyMessage: 'No case found with that number.',
-  );
+  }) => _dsjSearch({
+    'district_id': '$districtId',
+    'case_no': caseNo.trim(),
+    if (year != null && year.isNotEmpty) 'year': year.trim(),
+  }, emptyMessage: 'No case found with that number.');
 
   Future<CourtSyncResult> dsjSearchByFir(
     int districtId,
     String firNo, {
     String? firYear,
-  }) => _dsjSearch(
-    {
-      'district_id': '$districtId',
-      'fir_no': firNo.trim(),
-      if (firYear != null && firYear.isNotEmpty) 'fir_year': firYear.trim(),
-    },
-    emptyMessage: 'No case found for that FIR.',
-  );
+  }) => _dsjSearch({
+    'district_id': '$districtId',
+    'fir_no': firNo.trim(),
+    if (firYear != null && firYear.isNotEmpty) 'fir_year': firYear.trim(),
+  }, emptyMessage: 'No case found for that FIR.');
 
   Future<CourtSyncResult> dsjSearchByCategory(int districtId, int categoryId) =>
-      _dsjSearch(
-        {'district_id': '$districtId', 'category_id': '$categoryId'},
-        emptyMessage: 'No cases found in this category.',
-      );
+      _dsjSearch({
+        'district_id': '$districtId',
+        'category_id': '$categoryId',
+      }, emptyMessage: 'No cases found in this category.');
 
   CourtHearingResult _parseDsjCase(Map<String, dynamic> r) {
     final fir = _str(r['firno']);
@@ -394,9 +394,7 @@ class CourtSyncService {
       nextHearingDate: _parseDateToIso(_str(r['case_next_hiring_date']) ?? ''),
       nextHearingPurpose: _str(r['case_stage']),
       lastOutcome: _str(r['case_status']),
-      firNumber: fir != null
-          ? (firYear != null ? '$fir/$firYear' : fir)
-          : null,
+      firNumber: fir != null ? (firYear != null ? '$fir/$firYear' : fir) : null,
       offence: _str(r['offence']) ?? _str(r['case_category_name_eng']),
       policeStation: _str(r['police_station_eng']),
     );
@@ -444,7 +442,8 @@ class CourtSyncService {
             CourtHearingResult(
               source: CourtSyncSource.dsjPunjab,
               caseTitle:
-                  _str(r['case_title']) ?? _str(r['case_title_eng']) ??
+                  _str(r['case_title']) ??
+                  _str(r['case_title_eng']) ??
                   'Unknown Case',
               caseNumber: _str(r['case_number']),
               courtName: courtName,
@@ -489,7 +488,11 @@ class CourtSyncService {
       );
     } on Exception catch (e) {
       final friendly = _friendlyNetworkError(e);
-      await _logSync(CourtSyncSource.dsjPunjab, success: false, message: friendly);
+      await _logSync(
+        CourtSyncSource.dsjPunjab,
+        success: false,
+        message: friendly,
+      );
       return CourtSyncResult(
         success: false,
         hearings: const [],
@@ -534,8 +537,7 @@ class CourtSyncService {
         headers: {
           ..._browserHeaders(),
           'X-Requested-With': 'XMLHttpRequest',
-          'Referer':
-              '${_LhcConfig.dataBaseUrl}${_LhcConfig.formPath}',
+          'Referer': '${_LhcConfig.dataBaseUrl}${_LhcConfig.formPath}',
         },
       );
       final problem = _responseProblem(resp);
@@ -622,7 +624,9 @@ class CourtSyncService {
           judgeName: currentJudge,
           courtName: texts[1].isEmpty ? null : texts[1],
           nextHearingDate: _parseDateToIso(lastDate),
-          lastOutcome: texts.length > 4 && texts[3].isNotEmpty ? texts[3] : null,
+          lastOutcome: texts.length > 4 && texts[3].isNotEmpty
+              ? texts[3]
+              : null,
         ),
       );
     }
@@ -667,8 +671,14 @@ class CourtSyncService {
   /// Persist the court a lawyer syncs so auto-sync can repeat it.
   Future<void> saveDsjCourtPreference(int districtId, int courtId) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('${AppConstants.keyCourtSyncDsjDistrict}_id', districtId);
-    await prefs.setInt('${AppConstants.keyCourtSyncDsjDistrict}_court', courtId);
+    await prefs.setInt(
+      '${AppConstants.keyCourtSyncDsjDistrict}_id',
+      districtId,
+    );
+    await prefs.setInt(
+      '${AppConstants.keyCourtSyncDsjDistrict}_court',
+      courtId,
+    );
   }
 
   Future<(int, int)?> getDsjCourtPreference() async {
@@ -985,9 +995,18 @@ class CourtSyncService {
     }
 
     const monthNames = {
-      'jan': '01', 'feb': '02', 'mar': '03', 'apr': '04', 'may': '05',
-      'jun': '06', 'jul': '07', 'aug': '08', 'sep': '09', 'oct': '10',
-      'nov': '11', 'dec': '12',
+      'jan': '01',
+      'feb': '02',
+      'mar': '03',
+      'apr': '04',
+      'may': '05',
+      'jun': '06',
+      'jul': '07',
+      'aug': '08',
+      'sep': '09',
+      'oct': '10',
+      'nov': '11',
+      'dec': '12',
     };
     final monthRe = RegExp(r'^(\d{1,2})[- ]([a-zA-Z]{3})[- ](\d{4})$');
     m = monthRe.firstMatch(raw);

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// FAQs screen: accordion-style expandable Q&A (Increment 6).
-class FaqsScreen extends StatelessWidget {
+/// FAQs: exclusive accordion — opening one question closes the others so the
+/// reader is never scanning two answers at once.
+class FaqsScreen extends StatefulWidget {
   const FaqsScreen({super.key});
 
-  static const List<({String q, String a})> _faqs = [
+  static const List<({String q, String a})> faqs = [
     (
       q: 'How do I add a new case?',
       a: 'Tap the + button on the Home screen (bottom right). Fill in the case details. Only the case title is required. Tap Save when done.',
@@ -32,24 +33,59 @@ class FaqsScreen extends StatelessWidget {
   ];
 
   @override
+  State<FaqsScreen> createState() => _FaqsScreenState();
+}
+
+class _FaqsScreenState extends State<FaqsScreen> {
+  late final List<ExpansibleController> _controllers = List.generate(
+    FaqsScreen.faqs.length,
+    (_) => ExpansibleController(),
+  );
+
+  void _onExpansionChanged(int index, bool expanded) {
+    if (!expanded) return;
+    for (var i = 0; i < _controllers.length; i++) {
+      if (i != index && _controllers[i].isExpanded) {
+        _controllers[i].collapse();
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('FAQs')),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        itemCount: _faqs.length,
+        itemCount: FaqsScreen.faqs.length,
         itemBuilder: (context, index) {
-          final faq = _faqs[index];
+          final faq = FaqsScreen.faqs[index];
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
+            clipBehavior: Clip.antiAlias,
             child: ExpansionTile(
-              title: Text(faq.q, style: Theme.of(context).textTheme.titleSmall),
+              controller: _controllers[index],
+              onExpansionChanged: (open) => _onExpansionChanged(index, open),
+              shape: const Border(),
+              collapsedShape: const Border(),
+              leading: Icon(
+                Icons.help_outline_rounded,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(
+                faq.q,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Text(
                     faq.a,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
                   ),
                 ),
               ],

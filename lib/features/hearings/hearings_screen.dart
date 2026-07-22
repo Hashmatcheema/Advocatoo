@@ -9,9 +9,7 @@ import 'hearing_detail_screen.dart';
 import 'upcoming_hearings_list.dart';
 
 class HearingsScreen extends StatefulWidget {
-  const HearingsScreen({super.key, this.largeText = false});
-
-  final bool largeText;
+  const HearingsScreen({super.key});
 
   @override
   State<HearingsScreen> createState() => _HearingsScreenState();
@@ -91,7 +89,7 @@ class _HearingsScreenState extends State<HearingsScreen> {
         caseTitles: titles,
         onTap: (h) {
           Navigator.of(ctx).pop();
-          Navigator.of(context)
+          Navigator.of(context, rootNavigator: true)
               .push(
                 MaterialPageRoute<void>(
                   builder: (_) => HearingDetailScreen(
@@ -117,6 +115,9 @@ class _HearingsScreenState extends State<HearingsScreen> {
               onRefresh: _load,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom + 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -146,7 +147,7 @@ class _HearingsScreenState extends State<HearingsScreen> {
                         hearings: _upcoming,
                         caseTitles: _caseTitles,
                         onHearingTap: (h) {
-                          Navigator.of(context)
+                          Navigator.of(context, rootNavigator: true)
                               .push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => HearingDetailScreen(

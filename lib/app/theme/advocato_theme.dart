@@ -28,6 +28,10 @@ ThemeData _buildTheme(Brightness brightness) {
           onTertiary: Colors.white,
           surface: AdvocatoColors.surfaceLight,
           onSurface: const Color(0xFF1C1B1A),
+          surfaceContainerLowest: const Color(0xFFFFFEFB),
+          surfaceContainerLow: const Color(0xFFF2EFE8),
+          surfaceContainer: const Color(0xFFEFEBE0),
+          surfaceContainerHigh: const Color(0xFFE9E5DA),
           surfaceContainerHighest: AdvocatoColors.surfaceContainerLight,
           onSurfaceVariant: const Color(0xFF4F4D4A),
           outline: const Color(0xFF7F7D79),
@@ -41,28 +45,44 @@ ThemeData _buildTheme(Brightness brightness) {
         )
       : ColorScheme.dark(
           surface: AdvocatoColors.surfaceDark,
-          onSurface: const Color(0xFFE4E2DD),
+          onSurface: const Color(0xFFE5E4E0),
           primary: AdvocatoColors.primaryDark,
-          onPrimary: const Color(0xFF0F1E2D),
-          primaryContainer: const Color(0xFF1E3450),
-          onPrimaryContainer: const Color(0xFFD3DEE8),
+          onPrimary: const Color(0xFF14202E),
+          primaryContainer: const Color(0xFF2A3F58),
+          onPrimaryContainer: const Color(0xFFD5DFEA),
           secondary: const Color(0xFFD4C4A8),
           onSecondary: const Color(0xFF2D2418),
           secondaryContainer: const Color(0xFF4A3F30),
           onSecondaryContainer: const Color(0xFFEDE4D4),
           tertiary: const Color(0xFFA3947A),
-          onTertiary: Colors.white,
-          surfaceContainerHighest: AdvocatoColors.surfaceContainerDark,
-          onSurfaceVariant: const Color(0xFFC8C5BE),
-          outline: const Color(0xFF928F89),
-          outlineVariant: const Color(0xFF494741),
+          onTertiary: const Color(0xFF241E14),
+          surfaceContainerLowest: const Color(0xFF101216),
+          surfaceContainerLow: const Color(0xFF1A1D22),
+          surfaceContainer: AdvocatoColors.surfaceContainerDark,
+          surfaceContainerHigh: const Color(0xFF23262D),
+          surfaceContainerHighest: const Color(0xFF282C34),
+          onSurfaceVariant: const Color(0xFFC4C6CB),
+          outline: const Color(0xFF8A8D94),
+          outlineVariant: const Color(0xFF373B43),
           error: const Color(0xFFCF6679),
           onError: const Color(0xFF3B1111),
           errorContainer: const Color(0xFF5C1B1B),
           onErrorContainer: const Color(0xFFF2D8D8),
-          inverseSurface: const Color(0xFFE4E2DD),
+          inverseSurface: const Color(0xFFE5E4E0),
           shadow: const Color(0xFF000000),
         );
+
+  // Cards must read as a layer above the background in both modes: warm
+  // near-white paper in light, a translucent "glass" white overlay in dark.
+  final Color cardColor = isLight
+      ? AdvocatoColors.cardLight
+      : Colors.white.withValues(alpha: 0.055);
+  final BorderSide cardSide = BorderSide(
+    color: isLight
+        ? colorScheme.outlineVariant.withValues(alpha: 0.45)
+        : Colors.white.withValues(alpha: 0.09),
+    width: 0.7,
+  );
 
   return ThemeData(
     useMaterial3: true,
@@ -79,17 +99,20 @@ ThemeData _buildTheme(Brightness brightness) {
     cardTheme: CardThemeData(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
+        borderRadius: AdvocatoRadius.card,
+        side: cardSide,
       ),
-      color: isLight ? const Color(0xFFF7F5F0) : const Color(0xFF1E1E2E),
+      color: cardColor,
       surfaceTintColor: Colors.transparent,
       shadowColor: colorScheme.shadow.withValues(alpha: 0.06),
     ),
+    // Translucent so the frosted (blurred) bar in AppShell lets content
+    // glide underneath — same glass treatment in both modes.
     navigationBarTheme: NavigationBarThemeData(
       elevation: 0,
       backgroundColor: isLight
-          ? const Color(0xFFF7F5F0)
-          : const Color(0xFF1E1E2E),
+          ? AdvocatoColors.surfaceLight.withValues(alpha: 0.82)
+          : AdvocatoColors.surfaceDark.withValues(alpha: 0.78),
       indicatorColor: colorScheme.secondaryContainer.withValues(alpha: 0.5),
       surfaceTintColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -141,6 +164,10 @@ ThemeData _buildTheme(Brightness brightness) {
       style: FilledButton.styleFrom(
         foregroundColor: colorScheme.onPrimary,
         backgroundColor: colorScheme.primary,
+        // Explicit disabled colors: without these, styleFrom pins the primary
+        // background to every state, hiding the in-button loading spinner.
+        disabledForegroundColor: colorScheme.onSurface.withValues(alpha: 0.38),
+        disabledBackgroundColor: colorScheme.onSurface.withValues(alpha: 0.12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
         ),
@@ -215,6 +242,7 @@ ThemeData _buildTheme(Brightness brightness) {
           topRight: Radius.circular(AdvocatoRadius.large),
         ),
       ),
+      showDragHandle: true,
       elevation: 2,
       surfaceTintColor: Colors.transparent,
     ),
@@ -240,7 +268,7 @@ ThemeData _buildTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
       ),
       elevation: 3,
-      color: colorScheme.surface,
+      color: colorScheme.surfaceContainerHigh,
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(
@@ -254,7 +282,9 @@ ThemeData _buildTheme(Brightness brightness) {
             side: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
           ),
         ),
-        backgroundColor: WidgetStatePropertyAll(colorScheme.surface),
+        backgroundColor: WidgetStatePropertyAll(
+          colorScheme.surfaceContainerHigh,
+        ),
       ),
     ),
     tabBarTheme: TabBarThemeData(
@@ -271,13 +301,14 @@ ThemeData _buildTheme(Brightness brightness) {
         ),
       ),
       backgroundColor: WidgetStatePropertyAll(
-        isLight ? const Color(0xFFEFEBE0) : const Color(0xFF252540),
+        isLight
+            ? AdvocatoColors.surfaceContainerLight
+            : Colors.white.withValues(alpha: 0.07),
       ),
       padding: const WidgetStatePropertyAll<EdgeInsets>(
         EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
     ),
-    extensions: [],
   );
 }
 

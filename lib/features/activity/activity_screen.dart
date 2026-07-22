@@ -8,12 +8,8 @@ import '../../utils/constants.dart';
 import '../court_sync/court_sync_screen.dart';
 import '../hearings/hearings_screen.dart';
 
-enum _SelectedCourt { lhc, dsj, all }
-
 class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key, this.largeText = false});
-
-  final bool largeText;
+  const ActivityScreen({super.key});
 
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
@@ -22,7 +18,6 @@ class ActivityScreen extends StatefulWidget {
 class _ActivityScreenState extends State<ActivityScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  _SelectedCourt _selectedCourt = _SelectedCourt.all;
 
   bool _loading = true;
   List<ActivityLogData> _recentActivity = [];
@@ -82,19 +77,12 @@ class _ActivityScreenState extends State<ActivityScreen>
   /// Court sync now needs a district/court (DSJ) or bench/party (LHC), so the
   /// dashboard cards open the full Court Sync screen and refresh on return.
   Future<void> _openCourtSync() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const CourtSyncScreen()),
-    );
+    // Root navigator: court sync opens above the shell, clear of the nav bar.
+    await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const CourtSyncScreen()));
     if (mounted) _load();
-  }
-
-  List<ActivityLogData> get _filteredActivity {
-    if (_selectedCourt == _SelectedCourt.all) return _recentActivity;
-    return _recentActivity;
-  }
-
-  List<Hearing> get _filteredHearings {
-    return _upcomingHearings;
   }
 
   @override
@@ -126,55 +114,17 @@ class _ActivityScreenState extends State<ActivityScreen>
     );
   }
 
-  Widget _courtSelector() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: _SelectedCourt.values.map((c) {
-          final selected = _selectedCourt == c;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilterChip(
-              avatar: Icon(
-                c == _SelectedCourt.lhc
-                    ? Icons.gavel
-                    : c == _SelectedCourt.dsj
-                    ? Icons.account_balance
-                    : Icons.dashboard,
-                size: 14,
-              ),
-              label: Text(_chipLabel(c)),
-              selected: selected,
-              onSelected: (_) => setState(() => _selectedCourt = c),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  String _chipLabel(_SelectedCourt c) {
-    switch (c) {
-      case _SelectedCourt.lhc:
-        return 'LHC';
-      case _SelectedCourt.dsj:
-        return 'DSJ Punjab';
-      case _SelectedCourt.all:
-        return 'All Courts';
-    }
-  }
-
   // ── Overview Tab ──────────────────────────────────────────────────────────
 
   Widget _overviewTab(ColorScheme cs) {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.only(
+          top: 12,
+          bottom: 12 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          _courtSelector(),
-          const SizedBox(height: 12),
           _statsRow(cs),
           const SizedBox(height: 16),
           Padding(
@@ -189,26 +139,22 @@ class _ActivityScreenState extends State<ActivityScreen>
           const SizedBox(height: 8),
           _syncCard(
             cs,
-            icon: Icons.account_balance,
+            icon: Icons.account_balance_rounded,
             title: 'District Judiciary Punjab',
             subtitle: _dsjLastSync != null
                 ? 'Last synced ${DateFormat('dd MMM, hh:mm a').format(_dsjLastSync!)}'
                 : 'Pull your court’s cases',
-            lastSync: _dsjLastSync,
-            syncing: false,
             onSync: _openCourtSync,
             color: cs.tertiary,
           ),
           const SizedBox(height: 8),
           _syncCard(
             cs,
-            icon: Icons.gavel,
+            icon: Icons.gavel_rounded,
             title: 'Lahore High Court',
             subtitle: _lhcLastSync != null
                 ? 'Last synced ${DateFormat('dd MMM, hh:mm a').format(_lhcLastSync!)}'
                 : 'Search by party or case number',
-            lastSync: _lhcLastSync,
-            syncing: false,
             onSync: _openCourtSync,
             color: cs.primary,
           ),
@@ -225,7 +171,7 @@ class _ActivityScreenState extends State<ActivityScreen>
                   ),
                 ),
                 Text(
-                  '${_filteredHearings.length} total',
+                  '${_upcomingHearings.length} total',
                   style: Theme.of(
                     context,
                   ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
@@ -234,16 +180,20 @@ class _ActivityScreenState extends State<ActivityScreen>
             ),
           ),
           const SizedBox(height: 8),
-          if (_filteredHearings.isEmpty)
-            _emptyCard(cs, Icons.event_available, 'No upcoming hearings')
+          if (_upcomingHearings.isEmpty)
+            _emptyCard(
+              cs,
+              Icons.event_available_rounded,
+              'No upcoming hearings',
+            )
           else
-            ..._filteredHearings.take(5).map((h) => _hearingTile(cs, h)),
-          if (_filteredHearings.length > 5)
+            ..._upcomingHearings.take(5).map((h) => _hearingTile(cs, h)),
+          if (_upcomingHearings.length > 5)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextButton(
                 onPressed: () {
-                  Navigator.of(context).push(
+                  Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute(builder: (_) => const HearingsScreen()),
                   );
                 },
@@ -281,7 +231,7 @@ class _ActivityScreenState extends State<ActivityScreen>
           const SizedBox(width: 8),
           _statCard(
             cs,
-            icon: Icons.calendar_today,
+            icon: Icons.today_rounded,
             label: 'Today',
             value: '$todayCount',
             color: cs.tertiary,
@@ -339,8 +289,6 @@ class _ActivityScreenState extends State<ActivityScreen>
     required IconData icon,
     required String title,
     required String subtitle,
-    required DateTime? lastSync,
-    required bool syncing,
     required VoidCallback onSync,
     required Color color,
   }) {
@@ -372,9 +320,7 @@ class _ActivityScreenState extends State<ActivityScreen>
                       ),
                     ),
                     Text(
-                      lastSync != null
-                          ? 'Last synced: ${DateFormat('dd MMM, hh:mm a').format(lastSync)}'
-                          : subtitle,
+                      subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: cs.onSurfaceVariant,
                       ),
@@ -383,14 +329,8 @@ class _ActivityScreenState extends State<ActivityScreen>
                 ),
               ),
               IconButton(
-                onPressed: syncing ? null : onSync,
-                icon: syncing
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(Icons.sync, color: cs.primary),
+                onPressed: onSync,
+                icon: Icon(Icons.sync_rounded, color: cs.primary),
                 tooltip: 'Sync now',
               ),
             ],
@@ -429,7 +369,11 @@ class _ActivityScreenState extends State<ActivityScreen>
               color: cs.secondaryContainer,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(Icons.event, size: 18, color: cs.onSecondaryContainer),
+            child: Icon(
+              Icons.event_rounded,
+              size: 18,
+              color: cs.onSecondaryContainer,
+            ),
           ),
           title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
@@ -445,16 +389,21 @@ class _ActivityScreenState extends State<ActivityScreen>
   // ── History Tab ───────────────────────────────────────────────────────────
 
   Widget _historyTab(ColorScheme cs) {
-    final activity = _filteredActivity;
+    final activity = _recentActivity;
 
     if (activity.isEmpty) {
-      return _emptyCard(cs, Icons.history, 'No recent activity');
+      return _emptyCard(cs, Icons.history_rounded, 'No recent activity');
     }
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          12 + MediaQuery.paddingOf(context).bottom,
+        ),
         itemCount: activity.length,
         separatorBuilder: (_, _) => const SizedBox(height: 4),
         itemBuilder: (context, index) {
@@ -488,7 +437,7 @@ class _ActivityScreenState extends State<ActivityScreen>
         color = cs.tertiary;
         break;
       case 'court_sync':
-        icon = Icons.sync;
+        icon = Icons.sync_rounded;
         color = cs.secondary;
         break;
       default:

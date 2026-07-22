@@ -60,8 +60,9 @@ class Payments extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get caseId =>
       integer().references(Cases, #id, onDelete: KeyAction.cascade)();
-  TextColumn get kind =>
-      text().withDefault(const Constant('fee_received'))(); // fee_received|expense
+  TextColumn get kind => text().withDefault(
+    const Constant('fee_received'),
+  )(); // fee_received|expense
   RealColumn get amount => real()();
   TextColumn get date => text()(); // ISO date
   TextColumn get note => text().nullable()();
@@ -75,8 +76,9 @@ class CaseDeadlines extends Table {
   IntColumn get caseId =>
       integer().references(Cases, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
-  TextColumn get kind =>
-      text().withDefault(const Constant('appeal'))(); // appeal|limitation|custom
+  TextColumn get kind => text().withDefault(
+    const Constant('appeal'),
+  )(); // appeal|limitation|custom
   TextColumn get baseDate => text().nullable()(); // ISO judgment/order date
   TextColumn get dueDate => text()(); // ISO computed deadline
   TextColumn get periodLabel => text().nullable()(); // e.g. "90 days — Art 156"
@@ -150,8 +152,11 @@ class SyncedHearings extends Table {
   TextColumn get lawyerName => text().nullable()();
   TextColumn get judgmentDate => text().nullable()();
   TextColumn get judgmentUrl => text().nullable()();
-  IntColumn get linkedCaseId =>
-      integer().nullable().references(Cases, #id, onDelete: KeyAction.setNull)();
+  IntColumn get linkedCaseId => integer().nullable().references(
+    Cases,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get firstSeenAt => text()(); // ISO datetime
   TextColumn get lastSeenAt => text()(); // ISO datetime
   BoolColumn get dateChanged => boolean().withDefault(const Constant(false))();
@@ -310,6 +315,7 @@ class AppDatabase extends _$AppDatabase {
   // Cases
   Future<int> insertCase(CasesCompanion caseRow) => into(cases).insert(caseRow);
   Future<bool> updateCase(Case caseRow) => update(cases).replace(caseRow);
+
   /// Deletes a case and all dependent rows in one transaction.
   ///
   /// SQLite foreign-key enforcement is not enabled at runtime (and
@@ -319,16 +325,21 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteCase(Case caseRow) => transaction(() async {
     final folders = await getDocumentFoldersForCase(caseRow.id);
     for (final f in folders) {
-      await (delete(documentImages)..where((i) => i.folderId.equals(f.id)))
-          .go();
+      await (delete(
+        documentImages,
+      )..where((i) => i.folderId.equals(f.id))).go();
     }
-    await (delete(documentFolders)..where((f) => f.caseId.equals(caseRow.id)))
-        .go();
+    await (delete(
+      documentFolders,
+    )..where((f) => f.caseId.equals(caseRow.id))).go();
     await (delete(hearings)..where((h) => h.caseId.equals(caseRow.id))).go();
-    await (delete(caseContacts)..where((c) => c.caseId.equals(caseRow.id))).go();
+    await (delete(
+      caseContacts,
+    )..where((c) => c.caseId.equals(caseRow.id))).go();
     await (delete(payments)..where((p) => p.caseId.equals(caseRow.id))).go();
-    await (delete(caseDeadlines)..where((d) => d.caseId.equals(caseRow.id)))
-        .go();
+    await (delete(
+      caseDeadlines,
+    )..where((d) => d.caseId.equals(caseRow.id))).go();
     await (update(syncedHearings)
           ..where((t) => t.linkedCaseId.equals(caseRow.id)))
         .write(const SyncedHearingsCompanion(linkedCaseId: Value(null)));
@@ -466,6 +477,16 @@ class AppDatabase extends _$AppDatabase {
       (select(hearings)..where((h) => h.id.equals(id))).getSingleOrNull();
   Stream<List<Hearing>> watchHearingsForCase(int caseId) =>
       (select(hearings)..where((h) => h.caseId.equals(caseId))).watch();
+
+  /// Reactive `COUNT(*)` — for badges/labels that don't need the rows.
+  Stream<int> watchHearingCountForCase(int caseId) {
+    final countExp = hearings.id.count();
+    final query = selectOnly(hearings)
+      ..addColumns([countExp])
+      ..where(hearings.caseId.equals(caseId));
+    return query.watchSingle().map((row) => row.read(countExp) ?? 0);
+  }
+
   Future<List<Hearing>> getHearingsForCase(int caseId) =>
       (select(hearings)..where((h) => h.caseId.equals(caseId))).get();
   Future<List<Hearing>> getHearingsForDate(String isoDate) =>
@@ -530,6 +551,39 @@ class AppDatabase extends _$AppDatabase {
   )..where((f) => f.id.equals(id))).getSingleOrNull();
   Stream<List<DocumentFolder>> watchDocumentFoldersForCase(int caseId) =>
       (select(documentFolders)..where((f) => f.caseId.equals(caseId))).watch();
+
+  /// Reactive `COUNT(*)` — for badges/labels that don't need the rows.
+  Stream<int> watchDocumentFolderCountForCase(int caseId) {
+    final countExp = documentFolders.id.count();
+    final query = selectOnly(documentFolders)
+      ..addColumns([countExp])
+      ..where(documentFolders.caseId.equals(caseId));
+    return query.watchSingle().map((row) => row.read(countExp) ?? 0);
+  }
+
+  /// Image counts per folder for one case in a single grouped query, so the
+  /// documents list never fires one count query per folder.
+  Stream<Map<int, int>> watchImageCountsByFolder(int caseId) {
+    final countExp = documentImages.id.count();
+    final query =
+        selectOnly(documentImages).join([
+            innerJoin(
+              documentFolders,
+              documentFolders.id.equalsExp(documentImages.folderId),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([documentImages.folderId, countExp])
+          ..where(documentFolders.caseId.equals(caseId))
+          ..groupBy([documentImages.folderId]);
+    return query.watch().map(
+      (rows) => {
+        for (final row in rows)
+          row.read(documentImages.folderId)!: row.read(countExp) ?? 0,
+      },
+    );
+  }
+
   Future<List<DocumentFolder>> getDocumentFoldersForCase(int caseId) =>
       (select(documentFolders)..where((f) => f.caseId.equals(caseId))).get();
 
@@ -552,9 +606,13 @@ class AppDatabase extends _$AppDatabase {
             ..where((i) => i.folderId.equals(folderId))
             ..orderBy([(t) => OrderingTerm(expression: t.sortOrder)]))
           .get();
-  Future<int> countImagesInFolder(int folderId) => (select(
-    documentImages,
-  )..where((i) => i.folderId.equals(folderId))).get().then((l) => l.length);
+  Future<int> countImagesInFolder(int folderId) {
+    final countExp = documentImages.id.count();
+    final query = selectOnly(documentImages)
+      ..addColumns([countExp])
+      ..where(documentImages.folderId.equals(folderId));
+    return query.getSingle().then((row) => row.read(countExp) ?? 0);
+  }
 
   /// Hearings in date range (inclusive); dates as ISO YYYY-MM-DD.
   Future<List<Hearing>> getHearingsFromUntil(
@@ -705,10 +763,11 @@ class AppDatabase extends _$AppDatabase {
   /// Total fee received (kind = fee_received) across all cases — powers the
   /// "outstanding" figure on the dashboard.
   Future<double> totalReceivedForCase(int caseId) async {
-    final rows = await (select(payments)
-          ..where((p) =>
-              p.caseId.equals(caseId) & p.kind.equals('fee_received')))
-        .get();
+    final rows =
+        await (select(payments)..where(
+              (p) => p.caseId.equals(caseId) & p.kind.equals('fee_received'),
+            ))
+            .get();
     return rows.fold<double>(0, (a, p) => a + p.amount);
   }
 
@@ -717,8 +776,7 @@ class AppDatabase extends _$AppDatabase {
       into(caseDeadlines).insert(d);
   Future<bool> updateDeadline(CaseDeadline d) =>
       update(caseDeadlines).replace(d);
-  Future<int> deleteDeadline(CaseDeadline d) =>
-      delete(caseDeadlines).delete(d);
+  Future<int> deleteDeadline(CaseDeadline d) => delete(caseDeadlines).delete(d);
   Stream<List<CaseDeadline>> watchDeadlinesForCase(int caseId) =>
       (select(caseDeadlines)
             ..where((d) => d.caseId.equals(caseId))

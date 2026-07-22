@@ -178,7 +178,10 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
 
   /// Duplicate-date check the moment a date is picked, so the user sees the
   /// problem at the field instead of a SnackBar after tapping Save.
-  Future<void> _validateDateInline(DateTime picked, {required bool isNext}) async {
+  Future<void> _validateDateInline(
+    DateTime picked, {
+    required bool isNext,
+  }) async {
     final duplicate = await AppDatabase.instance.hasHearingOnDate(
       widget.caseId,
       _iso(picked),
@@ -276,7 +279,9 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
       if (_nextDate == null) {
         messenger.showSnackBar(
           const SnackBar(
-            content: Text('Select a date for the next hearing (or turn it off)'),
+            content: Text(
+              'Select a date for the next hearing (or turn it off)',
+            ),
           ),
         );
         return;
@@ -387,7 +392,8 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
           type: 'hearing_added',
           caseId: Value(widget.caseId),
           hearingId: Value(nextId),
-          title: 'Next hearing scheduled for ${_caseTitle ?? 'Case'} — $nextIso',
+          title:
+              'Next hearing scheduled for ${_caseTitle ?? 'Case'} — $nextIso',
           createdAt: DateTime.now().toIso8601String(),
         ),
       );
@@ -637,7 +643,7 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
     return Container(
       padding: const EdgeInsets.all(AdvocatoSpacing.lg),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AdvocatoRadius.lg),
+        borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
         border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)),
         color: cs.surfaceContainerLowest,
       ),
@@ -692,14 +698,17 @@ class _AddEditHearingScreenState extends State<AddEditHearingScreen> {
                   labelText: 'Next hearing time (optional)',
                 ),
                 child: Text(
-                  _nextTime != null ? _nextTime!.format(context) : 'Select time',
+                  _nextTime != null
+                      ? _nextTime!.format(context)
+                      : 'Select time',
                 ),
               ),
             ),
             const SizedBox(height: AdvocatoSpacing.md),
             DropdownButtonFormField<String>(
-              initialValue:
-                  _purposes.contains(_nextPurpose) ? _nextPurpose : null,
+              initialValue: _purposes.contains(_nextPurpose)
+                  ? _nextPurpose
+                  : null,
               decoration: const InputDecoration(labelText: 'Next purpose'),
               items: _purposes
                   .map((p) => DropdownMenuItem(value: p, child: Text(p)))

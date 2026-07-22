@@ -64,7 +64,9 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
     final notes = <String>[];
     if (h.firNumber != null) notes.add('FIR: ${h.firNumber}');
     if (h.offence != null) notes.add('Offence: ${h.offence}');
-    if (h.policeStation != null) notes.add('Police Station: ${h.policeStation}');
+    if (h.policeStation != null) {
+      notes.add('Police Station: ${h.policeStation}');
+    }
     if (h.judgeName != null) notes.add('Judge: ${h.judgeName}');
     notes.add('Imported from ${h.sourceLabel} court sync');
     return CasePrefill(
@@ -188,14 +190,16 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
   }
 
   void _openCase(int caseId) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CaseDetailScreen(caseId: caseId)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => CaseDetailScreen(caseId: caseId)));
   }
 
   String _ddMmYyyy(String iso) {
     final d = DateTime.tryParse(iso);
-    return d != null ? DateFormat(AppConstants.dateFormatPattern).format(d) : iso;
+    return d != null
+        ? DateFormat(AppConstants.dateFormatPattern).format(d)
+        : iso;
   }
 
   void _showSyncHistory() {
@@ -219,7 +223,7 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
         title: const Text('Court Sync'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.history),
+            icon: const Icon(Icons.history_rounded),
             tooltip: 'Sync history',
             onPressed: _showSyncHistory,
           ),
@@ -227,8 +231,14 @@ class _CourtSyncScreenState extends State<CourtSyncScreen>
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
-            Tab(icon: Icon(Icons.account_balance, size: 18), text: 'District (DSJ)'),
-            Tab(icon: Icon(Icons.gavel, size: 18), text: 'High Court (LHC)'),
+            Tab(
+              icon: Icon(Icons.account_balance_rounded, size: 18),
+              text: 'District (DSJ)',
+            ),
+            Tab(
+              icon: Icon(Icons.gavel_rounded, size: 18),
+              text: 'High Court (LHC)',
+            ),
           ],
         ),
       ),
@@ -283,7 +293,11 @@ class _DsjTab extends StatefulWidget {
   State<_DsjTab> createState() => _DsjTabState();
 }
 
-class _DsjTabState extends State<_DsjTab> {
+// Keep-alive: TabBarView disposes off-screen tabs by default, which forced a
+// full re-init (metadata load, spinner flash, list rebuild) on every tab
+// switch — the visible lag. State now survives switching.
+class _DsjTabState extends State<_DsjTab>
+    with AutomaticKeepAliveClientMixin<_DsjTab> {
   DsjMetadata? _meta;
   bool _loadingMeta = true;
   bool _metaFailed = false;
@@ -295,14 +309,37 @@ class _DsjTabState extends State<_DsjTab> {
   final _yearCtrl = TextEditingController();
   final _firNoCtrl = TextEditingController();
 
+  // Dropdown items are cached: rebuilding ~36 district / ~100 court entries on
+  // every setState (e.g. a mode-segment tap) caused visible jank.
+  List<DropdownMenuItem<DsjDistrict>> _districtItems = const [];
+  List<DropdownMenuItem<DsjCourt>> _courtItems = const [];
+
+  // The results list only rebuilds when the result object actually changes.
+  Widget? _resultsCache;
+  CourtSyncResult? _resultsCacheFor;
+
   bool _loading = false;
   CourtSyncResult? _result;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
     _result = widget.initialResult;
     _loadMeta();
+  }
+
+  // The parent refreshes results after linking (LINKED / date-change chips);
+  // with keep-alive the tab must pick those up here, not just in initState.
+  @override
+  void didUpdateWidget(covariant _DsjTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.initialResult, widget.initialResult) &&
+        widget.initialResult != null) {
+      _result = widget.initialResult;
+    }
   }
 
   @override
@@ -324,6 +361,9 @@ class _DsjTabState extends State<_DsjTab> {
       _meta = meta;
       _loadingMeta = false;
       _metaFailed = meta == null;
+      _districtItems = (meta?.districts ?? const [])
+          .map((d) => DropdownMenuItem(value: d, child: Text(d.name)))
+          .toList();
     });
     // Restore the last-synced court for convenience.
     final pref = await CourtSyncService.instance.getDsjCourtPreference();
@@ -334,9 +374,36 @@ class _DsjTabState extends State<_DsjTab> {
         setState(() {
           _district = d.first;
           _court = c.first;
+          _rebuildCourtItems();
         });
       }
     }
+  }
+
+  void _rebuildCourtItems() {
+    final courts = _district != null && _meta != null
+        ? _meta!.courtsIn(_district!.id)
+        : const <DsjCourt>[];
+    _courtItems = courts
+        .map(
+          (c) => DropdownMenuItem(
+            value: c,
+            child: Text(
+              c.judgeName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        )
+        .toList();
+  }
+
+  Widget _resultsView() {
+    if (_resultsCache == null || !identical(_resultsCacheFor, _result)) {
+      _resultsCacheFor = _result;
+      _resultsCache = _ResultsView(result: _result, actions: widget.actions);
+    }
+    return _resultsCache!;
   }
 
   Future<void> _run() async {
@@ -378,17 +445,19 @@ class _DsjTabState extends State<_DsjTab> {
     final parts = <String>['${r.hearings.length} found'];
     if (r.newCount > 0) parts.add('${r.newCount} new');
     if (r.changedCount > 0) {
-      parts.add('${r.changedCount} date change${r.changedCount == 1 ? '' : 's'}');
+      parts.add(
+        '${r.changedCount} date change${r.changedCount == 1 ? '' : 's'}',
+      );
     }
     return parts.join(', ');
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
 
     if (_loadingMeta) {
@@ -401,11 +470,13 @@ class _DsjTabState extends State<_DsjTab> {
       );
     }
 
-    final meta = _meta!;
-    final courts = _district != null ? meta.courtsIn(_district!.id) : <DsjCourt>[];
-
     return ListView(
-      padding: const EdgeInsets.all(AppConstants.screenPadding),
+      padding: EdgeInsets.fromLTRB(
+        AppConstants.screenPadding,
+        AppConstants.screenPadding,
+        AppConstants.screenPadding,
+        AppConstants.screenPadding + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Text(
           'Pick your district and court to pull every case, or look up a '
@@ -433,12 +504,11 @@ class _DsjTabState extends State<_DsjTab> {
             labelText: 'District',
             border: OutlineInputBorder(),
           ),
-          items: meta.districts
-              .map((d) => DropdownMenuItem(value: d, child: Text(d.name)))
-              .toList(),
+          items: _districtItems,
           onChanged: (d) => setState(() {
             _district = d;
             _court = null;
+            _rebuildCourtItems();
           }),
         ),
         const SizedBox(height: 12),
@@ -451,18 +521,7 @@ class _DsjTabState extends State<_DsjTab> {
               labelText: 'Court / Judge',
               border: OutlineInputBorder(),
             ),
-            items: courts
-                .map(
-                  (c) => DropdownMenuItem(
-                    value: c,
-                    child: Text(
-                      c.judgeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(),
+            items: _courtItems,
             onChanged: _district == null
                 ? null
                 : (c) => setState(() => _court = c),
@@ -513,12 +572,12 @@ class _DsjTabState extends State<_DsjTab> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.sync),
+                : const Icon(Icons.sync_rounded),
             label: Text(_loading ? 'Fetching…' : 'Fetch cases'),
           ),
         ),
         const SizedBox(height: 16),
-        _ResultsView(result: _result, actions: widget.actions),
+        _resultsView(),
       ],
     );
   }
@@ -540,17 +599,42 @@ class _LhcTab extends StatefulWidget {
   State<_LhcTab> createState() => _LhcTabState();
 }
 
-class _LhcTabState extends State<_LhcTab> {
+class _LhcTabState extends State<_LhcTab>
+    with AutomaticKeepAliveClientMixin<_LhcTab> {
   int _bench = 1;
   final _partyCtrl = TextEditingController();
   final _caseCtrl = TextEditingController();
   bool _loading = false;
   CourtSyncResult? _result;
 
+  Widget? _resultsCache;
+  CourtSyncResult? _resultsCacheFor;
+
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   void initState() {
     super.initState();
     _result = widget.initialResult;
+  }
+
+  // See _DsjTabState.didUpdateWidget — same keep-alive refresh contract.
+  @override
+  void didUpdateWidget(covariant _LhcTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.initialResult, widget.initialResult) &&
+        widget.initialResult != null) {
+      _result = widget.initialResult;
+    }
+  }
+
+  Widget _resultsView() {
+    if (_resultsCache == null || !identical(_resultsCacheFor, _result)) {
+      _resultsCacheFor = _result;
+      _resultsCache = _ResultsView(result: _result, actions: widget.actions);
+    }
+    return _resultsCache!;
   }
 
   @override
@@ -589,9 +673,15 @@ class _LhcTabState extends State<_LhcTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(AppConstants.screenPadding),
+      padding: EdgeInsets.fromLTRB(
+        AppConstants.screenPadding,
+        AppConstants.screenPadding,
+        AppConstants.screenPadding,
+        AppConstants.screenPadding + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Text(
           'Search Lahore High Court by party name (e.g. your client, or your '
@@ -641,12 +731,12 @@ class _LhcTabState extends State<_LhcTab> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.search),
+                : const Icon(Icons.search_rounded),
             label: Text(_loading ? 'Searching…' : 'Search LHC'),
           ),
         ),
         const SizedBox(height: 16),
-        _ResultsView(result: _result, actions: widget.actions),
+        _resultsView(),
       ],
     );
   }
@@ -666,7 +756,8 @@ class _ResultsView extends StatelessWidget {
     if (result == null) {
       return _InfoCard(
         icon: Icons.cloud_sync_outlined,
-        message: 'Results appear here. Anything you fetch is saved so you can '
+        message:
+            'Results appear here. Anything you fetch is saved so you can '
             'link it to a case later.',
       );
     }
@@ -854,7 +945,8 @@ class _HearingCard extends StatelessWidget {
                           label: const Text('Update case'),
                         ),
                       TextButton.icon(
-                        onPressed: () => actions.onOpenCase(hearing.localCaseId!),
+                        onPressed: () =>
+                            actions.onOpenCase(hearing.localCaseId!),
                         icon: const Icon(Icons.folder_open, size: 16),
                         label: const Text('Open case'),
                       ),
@@ -994,7 +1086,10 @@ class _ErrorCard extends StatelessWidget {
             Icon(Icons.error_outline, color: cs.onErrorContainer),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(message, style: TextStyle(color: cs.onErrorContainer)),
+              child: Text(
+                message,
+                style: TextStyle(color: cs.onErrorContainer),
+              ),
             ),
           ],
         ),
@@ -1067,7 +1162,9 @@ class _CasePickerSheetState extends State<_CasePickerSheet> {
               .toList();
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.7,
         child: Column(

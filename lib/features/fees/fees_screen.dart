@@ -251,7 +251,8 @@ class _FeesScreenState extends State<FeesScreen> {
         subtitle: Text(
           [
             isExpense ? 'Expense' : 'Payment',
-            if (date != null) DateFormat(AppConstants.dateFormatPattern).format(date),
+            if (date != null)
+              DateFormat(AppConstants.dateFormatPattern).format(date),
             if (p.note != null && p.note!.isNotEmpty) p.note!,
           ].join(' • '),
         ),
@@ -300,9 +301,9 @@ class _PaymentEditorState extends State<_PaymentEditor> {
         children: [
           Text(
             isExpense ? 'Add expense' : 'Add payment',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
           TextField(

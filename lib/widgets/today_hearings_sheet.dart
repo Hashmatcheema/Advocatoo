@@ -242,7 +242,8 @@ class _QuickOutcomeSheetState extends State<_QuickOutcomeSheet> {
         type: 'hearing_updated',
         caseId: Value(widget.hearing.caseId),
         hearingId: Value(widget.hearing.id),
-        title: 'Outcome recorded for ${widget.caseTitle}'
+        title:
+            'Outcome recorded for ${widget.caseTitle}'
             '${text.isEmpty ? '' : ' — $text'}',
         createdAt: DateTime.now().toIso8601String(),
       ),
@@ -282,8 +283,7 @@ class _QuickOutcomeSheetState extends State<_QuickOutcomeSheet> {
                   (t) => ActionChip(
                     label: Text(t, style: theme.textTheme.labelSmall),
                     visualDensity: VisualDensity.compact,
-                    onPressed: () =>
-                        setState(() => _controller.text = t),
+                    onPressed: () => setState(() => _controller.text = t),
                   ),
                 )
                 .toList(),

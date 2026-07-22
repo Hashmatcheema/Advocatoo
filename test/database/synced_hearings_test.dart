@@ -33,39 +33,38 @@ void main() {
       expect(row!.nextHearingDate, '2026-08-10');
     });
 
-    test('re-sync with a moved date flags dateChanged and keeps old date',
-        () async {
-      const first = CourtHearingResult(
-        source: CourtSyncSource.lhc,
-        caseTitle: 'Ali v State',
-        caseNumber: 'W.P. 1234/2026',
-        nextHearingDate: '2026-08-10',
-      );
-      await CourtSyncService.instance.ensurePersisted(first);
+    test(
+      're-sync with a moved date flags dateChanged and keeps old date',
+      () async {
+        const first = CourtHearingResult(
+          source: CourtSyncSource.lhc,
+          caseTitle: 'Ali v State',
+          caseNumber: 'W.P. 1234/2026',
+          nextHearingDate: '2026-08-10',
+        );
+        await CourtSyncService.instance.ensurePersisted(first);
 
-      const moved = CourtHearingResult(
-        source: CourtSyncSource.lhc,
-        caseTitle: 'Ali v State',
-        caseNumber: 'W.P. 1234/2026',
-        nextHearingDate: '2026-08-19',
-      );
-      final second = await CourtSyncService.instance.ensurePersisted(moved);
+        const moved = CourtHearingResult(
+          source: CourtSyncSource.lhc,
+          caseTitle: 'Ali v State',
+          caseNumber: 'W.P. 1234/2026',
+          nextHearingDate: '2026-08-19',
+        );
+        final second = await CourtSyncService.instance.ensurePersisted(moved);
 
-      expect(second.dateChanged, isTrue);
-      expect(second.previousHearingDate, '2026-08-10');
-      expect(second.nextHearingDate, '2026-08-19');
-      expect(second.isNew, isFalse);
+        expect(second.dateChanged, isTrue);
+        expect(second.previousHearingDate, '2026-08-10');
+        expect(second.nextHearingDate, '2026-08-19');
+        expect(second.isNew, isFalse);
 
-      final changed = await AppDatabase.instance.getChangedSyncedHearings();
-      expect(changed, hasLength(1));
+        final changed = await AppDatabase.instance.getChangedSyncedHearings();
+        expect(changed, hasLength(1));
 
-      // A "court moved your hearing" entry lands in notification history.
-      final history = await AppDatabase.instance.getNotificationHistory();
-      expect(
-        history.any((h) => h.summary.contains('Court moved')),
-        isTrue,
-      );
-    });
+        // A "court moved your hearing" entry lands in notification history.
+        final history = await AppDatabase.instance.getNotificationHistory();
+        expect(history.any((h) => h.summary.contains('Court moved')), isTrue);
+      },
+    );
 
     test('re-sync with the same date does not flag a change', () async {
       const result = CourtHearingResult(
@@ -81,43 +80,47 @@ void main() {
       expect(await AppDatabase.instance.getChangedSyncedHearings(), isEmpty);
     });
 
-    test('linking to a case persists and acknowledge clears the flag',
-        () async {
-      final db = AppDatabase.instance;
-      final caseId = await db.insertCase(
-        CasesCompanion.insert(
-          title: 'Local case',
-          createdAt: '2026-01-01T00:00:00.000',
-          updatedAt: '2026-01-01T00:00:00.000',
-        ),
-      );
+    test(
+      'linking to a case persists and acknowledge clears the flag',
+      () async {
+        final db = AppDatabase.instance;
+        final caseId = await db.insertCase(
+          CasesCompanion.insert(
+            title: 'Local case',
+            createdAt: '2026-01-01T00:00:00.000',
+            updatedAt: '2026-01-01T00:00:00.000',
+          ),
+        );
 
-      const result = CourtHearingResult(
-        source: CourtSyncSource.lhc,
-        caseTitle: 'Local case',
-        caseNumber: 'C-1/2026',
-        nextHearingDate: '2026-08-10',
-      );
-      final persisted = await CourtSyncService.instance.ensurePersisted(result);
-      await db.linkSyncedHearingToCase(persisted.syncedId!, caseId);
+        const result = CourtHearingResult(
+          source: CourtSyncSource.lhc,
+          caseTitle: 'Local case',
+          caseNumber: 'C-1/2026',
+          nextHearingDate: '2026-08-10',
+        );
+        final persisted = await CourtSyncService.instance.ensurePersisted(
+          result,
+        );
+        await db.linkSyncedHearingToCase(persisted.syncedId!, caseId);
 
-      var row = await db.getSyncedHearingById(persisted.syncedId!);
-      expect(row!.linkedCaseId, caseId);
+        var row = await db.getSyncedHearingById(persisted.syncedId!);
+        expect(row!.linkedCaseId, caseId);
 
-      // Simulate a moved date, then acknowledge.
-      const moved = CourtHearingResult(
-        source: CourtSyncSource.lhc,
-        caseTitle: 'Local case',
-        caseNumber: 'C-1/2026',
-        nextHearingDate: '2026-08-20',
-      );
-      await CourtSyncService.instance.ensurePersisted(moved);
-      await db.acknowledgeSyncedHearingChange(persisted.syncedId!);
+        // Simulate a moved date, then acknowledge.
+        const moved = CourtHearingResult(
+          source: CourtSyncSource.lhc,
+          caseTitle: 'Local case',
+          caseNumber: 'C-1/2026',
+          nextHearingDate: '2026-08-20',
+        );
+        await CourtSyncService.instance.ensurePersisted(moved);
+        await db.acknowledgeSyncedHearingChange(persisted.syncedId!);
 
-      row = await db.getSyncedHearingById(persisted.syncedId!);
-      expect(row!.dateChanged, isFalse);
-      expect(row.linkedCaseId, caseId, reason: 'ack must not unlink');
-    });
+        row = await db.getSyncedHearingById(persisted.syncedId!);
+        expect(row!.dateChanged, isFalse);
+        expect(row.linkedCaseId, caseId, reason: 'ack must not unlink');
+      },
+    );
 
     test('deleting a linked case unlinks the synced record', () async {
       final db = AppDatabase.instance;

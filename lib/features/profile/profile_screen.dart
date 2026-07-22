@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/profile_service.dart';
-import '../../utils/constants.dart';
 import '../../utils/validators.dart';
 import '../../widgets/feedback_overlay.dart';
 import 'profile_photo_io.dart'
@@ -164,7 +163,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   backgroundImage: photo.profileImageProvider(_photoPath),
                   child: !photo.profileHasPhoto(_photoPath)
                       ? Icon(
-                          Icons.person,
+                          Icons.person_rounded,
                           size: 48,
                           color: colorScheme.onPrimaryContainer,
                         )
@@ -224,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               controller: _cnicController,
               label: 'CNIC (for Court Sync)',
               hint: '12345-1234567-1',
-              icon: Icons.badge_outlined,
+              icon: Icons.credit_card_outlined,
               keyboardType: TextInputType.number,
               inputFormatters: [
                 CnicInputFormatter(),
@@ -241,6 +240,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // A single themed outline per field — no wrapper box, so the field can't
+  // render a second border around itself.
   Widget _buildField({
     required TextEditingController controller,
     required String label,
@@ -251,33 +252,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String? helperText,
     required VoidCallback onChanged,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(AdvocatoRadius.medium),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
+    return TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon, size: 20),
+        helperText: helperText,
+        helperMaxLines: 2,
       ),
-      child: TextField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          prefixIcon: Icon(icon, size: 20),
-          helperText: helperText,
-          helperMaxLines: 2,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 16,
-          ),
-        ),
-        keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
-        onChanged: (_) => onChanged(),
-      ),
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      onChanged: (_) => onChanged(),
     );
   }
 }

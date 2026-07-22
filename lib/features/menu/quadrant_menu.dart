@@ -352,8 +352,8 @@ class _MenuPanelContentState extends ConsumerState<MenuPanelContent>
                 _staggeredItem(
                   idx++,
                   _menuTile(
-                    Icons.search_rounded,
-                    'Court Search',
+                    Icons.cloud_sync_outlined,
+                    'Court Sync',
                     widget.onCourtSync,
                     colorScheme.secondary,
                   ),

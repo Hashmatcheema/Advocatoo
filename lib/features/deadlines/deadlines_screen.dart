@@ -41,8 +41,11 @@ class DeadlinesScreen extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.event_busy_outlined,
-                        size: 48, color: cs.onSurfaceVariant),
+                    Icon(
+                      Icons.event_busy_outlined,
+                      size: 48,
+                      color: cs.onSurfaceVariant,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'No deadlines tracked',
@@ -94,8 +97,12 @@ class DeadlinesScreen extends StatelessWidget {
     final title = d.title.value;
     const offsets = [7, 3, 1, 0];
     for (var i = 0; i < offsets.length; i++) {
-      final when = DateTime(due.year, due.month, due.day, 8)
-          .subtract(Duration(days: offsets[i]));
+      final when = DateTime(
+        due.year,
+        due.month,
+        due.day,
+        8,
+      ).subtract(Duration(days: offsets[i]));
       final body = offsets[i] == 0
           ? '$title is due today for ${caseRow?.title ?? 'your case'}.'
           : '$title for ${caseRow?.title ?? 'your case'} is due in ${offsets[i]} day${offsets[i] == 1 ? '' : 's'} (${DateFormat(AppConstants.dateFormatPattern).format(due)}).';
@@ -120,9 +127,11 @@ class _DeadlineTile extends StatelessWidget {
     final due = DateTime.tryParse(deadline.dueDate);
     final today = DateTime.now();
     final daysLeft = due != null
-        ? DateTime(due.year, due.month, due.day)
-            .difference(DateTime(today.year, today.month, today.day))
-            .inDays
+        ? DateTime(
+            due.year,
+            due.month,
+            due.day,
+          ).difference(DateTime(today.year, today.month, today.day)).inDays
         : null;
 
     Color urgency;
@@ -159,8 +168,8 @@ class _DeadlineTile extends StatelessWidget {
                     deadline.completed
                         ? '✓'
                         : (daysLeft != null
-                            ? (daysLeft < 0 ? '!' : '$daysLeft')
-                            : '—'),
+                              ? (daysLeft < 0 ? '!' : '$daysLeft')
+                              : '—'),
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: urgency,
                       fontWeight: FontWeight.bold,
@@ -361,8 +370,9 @@ class _AppealCalculatorSheetState extends State<_AppealCalculatorSheet> {
                 ),
                 child: Text(
                   _baseDate != null
-                      ? DateFormat(AppConstants.dateFormatPattern)
-                          .format(_baseDate!)
+                      ? DateFormat(
+                          AppConstants.dateFormatPattern,
+                        ).format(_baseDate!)
                       : 'Select date',
                 ),
               ),
@@ -405,7 +415,11 @@ class _AppealCalculatorSheetState extends State<_AppealCalculatorSheet> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, size: 16, color: cs.onSurfaceVariant),
+                  Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: cs.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -440,8 +454,8 @@ class _AppealCalculatorSheetState extends State<_AppealCalculatorSheet> {
     final due = _due!;
     final title = _custom
         ? (_customTitle.text.trim().isEmpty
-            ? 'Custom deadline'
-            : _customTitle.text.trim())
+              ? 'Custom deadline'
+              : _customTitle.text.trim())
         : t.label;
     Navigator.pop(
       context,

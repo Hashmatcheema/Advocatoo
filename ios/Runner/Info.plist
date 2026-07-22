@@ -7,7 +7,13 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>Advocatoo</string>
+		<string>Advocato</string>
+		<key>NSCameraUsageDescription</key>
+		<string>Advocato uses the camera to photograph case documents you attach to a case.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Advocato lets you pick photos of case documents and a profile picture from your library.</string>
+		<key>NSFaceIDUsageDescription</key>
+		<string>Advocato uses Face ID to unlock the app when App Lock is enabled.</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>

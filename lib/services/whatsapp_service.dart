@@ -39,10 +39,9 @@ class WhatsAppService {
 
     final hearings = await db.getHearingsForCase(caseId);
     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final upcoming = hearings
-        .where((h) => h.hearingDate.compareTo(today) >= 0)
-        .toList()
-      ..sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
+    final upcoming =
+        hearings.where((h) => h.hearingDate.compareTo(today) >= 0).toList()
+          ..sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
     final next = upcoming.isNotEmpty ? upcoming.first : null;
     final dateStr = next != null
         ? DateFormat(
@@ -62,23 +61,32 @@ class WhatsAppService {
       }
       if (court != null) lines.add('عدالت: $court');
       if (next?.purpose != null) lines.add('مقصد: ${next!.purpose}');
-      lines.add(senderName != null && senderName.isNotEmpty
-          ? '— $senderName'
-          : '— آپ کا وکیل');
+      lines.add(
+        senderName != null && senderName.isNotEmpty
+            ? '— $senderName'
+            : '— آپ کا وکیل',
+      );
       return lines.join('\n');
     }
 
-    final lines = <String>['Assalam-o-Alaikum,', 'Update on your case "$title":'];
+    final lines = <String>[
+      'Assalam-o-Alaikum,',
+      'Update on your case "$title":',
+    ];
     if (dateStr != null) {
-      lines.add('Next hearing: $dateStr${timeStr != null ? ' at $timeStr' : ''}');
+      lines.add(
+        'Next hearing: $dateStr${timeStr != null ? ' at $timeStr' : ''}',
+      );
     } else {
       lines.add('No next hearing date is fixed yet.');
     }
     if (court != null) lines.add('Court: $court');
     if (next?.purpose != null) lines.add('Purpose: ${next!.purpose}');
-    lines.add(senderName != null && senderName.isNotEmpty
-        ? '— $senderName'
-        : '— Your counsel');
+    lines.add(
+      senderName != null && senderName.isNotEmpty
+          ? '— $senderName'
+          : '— Your counsel',
+    );
     return lines.join('\n');
   }
 

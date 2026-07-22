@@ -182,7 +182,10 @@ class BackupRestoreService {
       if (!entry.isFile) continue;
       if (entry.name.startsWith('documents/img_')) {
         final base = p.basename(entry.name); // img_<id><ext>
-        final idPart = base.substring(4, base.length - p.extension(base).length);
+        final idPart = base.substring(
+          4,
+          base.length - p.extension(base).length,
+        );
         final imageId = int.tryParse(idPart);
         if (imageId == null) continue;
         final outPath = p.join(docsDir.path, base);

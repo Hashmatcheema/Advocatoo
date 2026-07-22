@@ -104,7 +104,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AdvocatoApp()));
     await pumpUntilSettled(tester);
 
-    final profileButton = find.byIcon(Icons.person);
+    final profileButton = find.byIcon(Icons.person_rounded);
     expect(profileButton, findsOneWidget);
     await tester.tap(profileButton);
     await tester.pump(const Duration(milliseconds: 500));

@@ -250,9 +250,11 @@ class _DeadlineAlert extends StatelessWidget {
         ? DateTime.tryParse(data.nextDeadlineDate!)
         : null;
     final days = due != null
-        ? DateTime(due.year, due.month, due.day)
-            .difference(DateTime.now())
-            .inDays
+        ? DateTime(
+            due.year,
+            due.month,
+            due.day,
+          ).difference(DateTime.now()).inDays
         : null;
     final urgent = days != null && days <= 10;
     return Card(

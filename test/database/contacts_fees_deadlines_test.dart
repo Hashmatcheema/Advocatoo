@@ -52,26 +52,32 @@ void main() {
     test('received total and outstanding compute correctly', () async {
       final db = AppDatabase.instance;
       final caseId = await makeCase(db, fee: 100000);
-      await db.insertPayment(PaymentsCompanion.insert(
-        caseId: caseId,
-        amount: 30000,
-        date: '2026-02-01',
-        createdAt: '2026-02-01T00:00:00.000',
-      ));
-      await db.insertPayment(PaymentsCompanion.insert(
-        caseId: caseId,
-        amount: 20000,
-        date: '2026-03-01',
-        createdAt: '2026-03-01T00:00:00.000',
-      ));
+      await db.insertPayment(
+        PaymentsCompanion.insert(
+          caseId: caseId,
+          amount: 30000,
+          date: '2026-02-01',
+          createdAt: '2026-02-01T00:00:00.000',
+        ),
+      );
+      await db.insertPayment(
+        PaymentsCompanion.insert(
+          caseId: caseId,
+          amount: 20000,
+          date: '2026-03-01',
+          createdAt: '2026-03-01T00:00:00.000',
+        ),
+      );
       // An expense must NOT count as received.
-      await db.insertPayment(PaymentsCompanion.insert(
-        caseId: caseId,
-        kind: const Value('expense'),
-        amount: 5000,
-        date: '2026-03-02',
-        createdAt: '2026-03-02T00:00:00.000',
-      ));
+      await db.insertPayment(
+        PaymentsCompanion.insert(
+          caseId: caseId,
+          kind: const Value('expense'),
+          amount: 5000,
+          date: '2026-03-02',
+          createdAt: '2026-03-02T00:00:00.000',
+        ),
+      );
       final received = await db.totalReceivedForCase(caseId);
       expect(received, 50000);
 
@@ -84,23 +90,28 @@ void main() {
     test('open deadlines sorted by due date; completed excluded', () async {
       final db = AppDatabase.instance;
       final caseId = await makeCase(db);
-      await db.insertDeadline(CaseDeadlinesCompanion.insert(
-        caseId: caseId,
-        title: 'Later appeal',
-        dueDate: '2026-06-01',
-        createdAt: '2026-01-01T00:00:00.000',
-      ));
-      final soonId = await db.insertDeadline(CaseDeadlinesCompanion.insert(
-        caseId: caseId,
-        title: 'Sooner appeal',
-        dueDate: '2026-02-01',
-        createdAt: '2026-01-01T00:00:00.000',
-      ));
+      await db.insertDeadline(
+        CaseDeadlinesCompanion.insert(
+          caseId: caseId,
+          title: 'Later appeal',
+          dueDate: '2026-06-01',
+          createdAt: '2026-01-01T00:00:00.000',
+        ),
+      );
+      final soonId = await db.insertDeadline(
+        CaseDeadlinesCompanion.insert(
+          caseId: caseId,
+          title: 'Sooner appeal',
+          dueDate: '2026-02-01',
+          createdAt: '2026-01-01T00:00:00.000',
+        ),
+      );
       final open = await db.getOpenDeadlines();
       expect(open.first.title, 'Sooner appeal');
 
       // Marking done removes it from the open list.
-      final soon = await db.getDeadlinesForCase(caseId)
+      final soon = await db
+          .getDeadlinesForCase(caseId)
           .then((l) => l.firstWhere((d) => d.id == soonId));
       await db.updateDeadline(soon.copyWith(completed: true));
       final openAfter = await db.getOpenDeadlines();
@@ -112,24 +123,30 @@ void main() {
     test('contacts, payments, deadlines removed with the case', () async {
       final db = AppDatabase.instance;
       final caseId = await makeCase(db, fee: 50000);
-      await db.insertCaseContact(CaseContactsCompanion.insert(
-        caseId: caseId,
-        name: 'X',
-        phone: '03001234567',
-        createdAt: '2026-01-01T00:00:00.000',
-      ));
-      await db.insertPayment(PaymentsCompanion.insert(
-        caseId: caseId,
-        amount: 1000,
-        date: '2026-01-02',
-        createdAt: '2026-01-02T00:00:00.000',
-      ));
-      await db.insertDeadline(CaseDeadlinesCompanion.insert(
-        caseId: caseId,
-        title: 'D',
-        dueDate: '2026-02-01',
-        createdAt: '2026-01-01T00:00:00.000',
-      ));
+      await db.insertCaseContact(
+        CaseContactsCompanion.insert(
+          caseId: caseId,
+          name: 'X',
+          phone: '03001234567',
+          createdAt: '2026-01-01T00:00:00.000',
+        ),
+      );
+      await db.insertPayment(
+        PaymentsCompanion.insert(
+          caseId: caseId,
+          amount: 1000,
+          date: '2026-01-02',
+          createdAt: '2026-01-02T00:00:00.000',
+        ),
+      );
+      await db.insertDeadline(
+        CaseDeadlinesCompanion.insert(
+          caseId: caseId,
+          title: 'D',
+          dueDate: '2026-02-01',
+          createdAt: '2026-01-01T00:00:00.000',
+        ),
+      );
 
       final caseRow = await db.getCaseById(caseId);
       await db.deleteCase(caseRow!);

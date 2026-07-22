@@ -6,9 +6,7 @@ import '../../services/profile_service.dart';
 /// Body of the Menu tab: profile header plus direct navigation, so the tab is
 /// useful on its own (the quadrant panel remains as the fast overlay).
 class MenuPlaceholderScreen extends StatefulWidget {
-  const MenuPlaceholderScreen({super.key, this.largeText = false});
-
-  final bool largeText;
+  const MenuPlaceholderScreen({super.key});
 
   @override
   State<MenuPlaceholderScreen> createState() => _MenuPlaceholderScreenState();
@@ -37,19 +35,29 @@ class _MenuPlaceholderScreenState extends State<MenuPlaceholderScreen> {
         : 'Advocate';
 
     final items = <_MenuEntry>[
-      const _MenuEntry('Profile', Icons.person_outline, '/profile'),
-      const _MenuEntry('Court Sync', Icons.sync, '/court-sync'),
-      const _MenuEntry('Courts Manager', Icons.account_balance_outlined, '/courts'),
+      const _MenuEntry('Profile', Icons.person_outline_rounded, '/profile'),
+      const _MenuEntry('Court Sync', Icons.cloud_sync_outlined, '/court-sync'),
+      const _MenuEntry(
+        'Courts Manager',
+        Icons.account_balance_outlined,
+        '/courts',
+      ),
       const _MenuEntry('Settings', Icons.settings_outlined, '/settings'),
-      const _MenuEntry('FAQs', Icons.help_outline, '/faqs'),
-      const _MenuEntry('About', Icons.info_outline, '/about'),
+      const _MenuEntry('FAQs', Icons.help_outline_rounded, '/faqs'),
+      const _MenuEntry('About', Icons.info_outline_rounded, '/about'),
       const _MenuEntry('Send Feedback', Icons.feedback_outlined, '/feedback'),
     ];
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             InkWell(
               borderRadius: BorderRadius.circular(16),
@@ -64,7 +72,7 @@ class _MenuPlaceholderScreenState extends State<MenuPlaceholderScreen> {
                         radius: 26,
                         backgroundColor: cs.primaryContainer,
                         child: Icon(
-                          Icons.person,
+                          Icons.person_rounded,
                           color: cs.onPrimaryContainer,
                           size: 28,
                         ),
@@ -92,7 +100,10 @@ class _MenuPlaceholderScreenState extends State<MenuPlaceholderScreen> {
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ],
                   ),
                 ),
@@ -106,7 +117,7 @@ class _MenuPlaceholderScreenState extends State<MenuPlaceholderScreen> {
                   leading: Icon(e.icon, color: cs.primary),
                   title: Text(e.label),
                   trailing: Icon(
-                    Icons.chevron_right,
+                    Icons.chevron_right_rounded,
                     color: cs.onSurfaceVariant,
                   ),
                   onTap: () => context.push(e.route),

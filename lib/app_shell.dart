@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -77,61 +79,85 @@ class _AppShellState extends State<AppShell> {
         systemNavigationBarDividerColor: Colors.transparent,
       ),
       child: Scaffold(
+        // Content slides beneath the frosted navigation bar (glass effect);
+        // scrollables on each tab add MediaQuery bottom padding so nothing
+        // ends up permanently hidden.
+        extendBody: true,
         body: widget.navigationShell,
         floatingActionButton: widget.navigationShell.currentIndex == 0
             ? AnimatedAddCaseFab(onPressed: () => context.push('/add-case'))
             : null,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _menuOpen ? 3 : widget.navigationShell.currentIndex,
-          onDestinationSelected: _onTabTapped,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: [
-            NavigationDestination(
-              icon: Icon(
-                Icons.home_outlined,
-                color: colorScheme.onSurfaceVariant,
+        bottomNavigationBar: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                    width: 0.5,
+                  ),
+                ),
               ),
-              selectedIcon: _buildAnimatedIcon(
-                context,
-                Icons.home,
-                colorScheme,
+              child: NavigationBar(
+                selectedIndex: _menuOpen
+                    ? 3
+                    : widget.navigationShell.currentIndex,
+                onDestinationSelected: _onTabTapped,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                destinations: [
+                  NavigationDestination(
+                    icon: Icon(
+                      Icons.home_outlined,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    selectedIcon: _buildAnimatedIcon(
+                      context,
+                      Icons.home_rounded,
+                      colorScheme,
+                    ),
+                    label: 'Home',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(
+                      Icons.calendar_month_outlined,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    selectedIcon: _buildAnimatedIcon(
+                      context,
+                      Icons.calendar_month_rounded,
+                      colorScheme,
+                    ),
+                    label: 'Hearings',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(
+                      Icons.notifications_outlined,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    selectedIcon: _buildAnimatedIcon(
+                      context,
+                      Icons.notifications_rounded,
+                      colorScheme,
+                    ),
+                    label: 'Activity',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(
+                      Icons.menu_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    selectedIcon: _buildAnimatedIcon(
+                      context,
+                      Icons.menu_rounded,
+                      colorScheme,
+                    ),
+                    label: 'Menu',
+                  ),
+                ],
               ),
-              label: 'Home',
             ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.calendar_today_outlined,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              selectedIcon: _buildAnimatedIcon(
-                context,
-                Icons.calendar_today,
-                colorScheme,
-              ),
-              label: 'Hearings',
-            ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.notifications_outlined,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              selectedIcon: _buildAnimatedIcon(
-                context,
-                Icons.notifications,
-                colorScheme,
-              ),
-              label: 'Activity',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.menu, color: colorScheme.onSurfaceVariant),
-              selectedIcon: _buildAnimatedIcon(
-                context,
-                Icons.menu,
-                colorScheme,
-              ),
-              label: 'Menu',
-            ),
-          ],
+          ),
         ),
       ),
     );

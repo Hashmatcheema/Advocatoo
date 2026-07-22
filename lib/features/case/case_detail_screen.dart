@@ -31,6 +31,24 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
   bool _loading = true;
   late TabController _tabController;
 
+  // Stream instances are created once; rebuilds (e.g. selection toggles) must
+  // not re-open database queries. Tab *content* streams are only subscribed
+  // when their tab is actually visited — the labels watch cheap COUNTs.
+  late final Stream<int> _docFolderCount = AppDatabase.instance
+      .watchDocumentFolderCountForCase(widget.caseId);
+  late final Stream<int> _hearingCount = AppDatabase.instance
+      .watchHearingCountForCase(widget.caseId);
+  late final Stream<List<Hearing>> _hearingsStream = AppDatabase.instance
+      .watchHearingsForCase(widget.caseId);
+  late final Stream<List<DocumentFolder>> _foldersStream = AppDatabase.instance
+      .watchDocumentFoldersForCase(widget.caseId);
+  late final Stream<Map<int, int>> _imageCounts = AppDatabase.instance
+      .watchImageCountsByFolder(widget.caseId);
+  late final Stream<List<Payment>> _paymentsStream = AppDatabase.instance
+      .watchPaymentsForCase(widget.caseId);
+  late final Stream<List<CaseDeadline>> _deadlinesStream = AppDatabase.instance
+      .watchDeadlinesForCase(widget.caseId);
+
   final Set<int> _selectedHearingIds = {};
   final Set<int> _selectedFolderIds = {};
 
@@ -139,14 +157,14 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
     if (_tabController.index == 1 && _selectedHearingIds.isNotEmpty) {
       return AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded),
           onPressed: () => setState(() => _selectedHearingIds.clear()),
         ),
         title: Text('${_selectedHearingIds.length} Selected'),
         actions: [
-          IconButton(icon: const Icon(Icons.star_outline), onPressed: () {}),
           IconButton(
-            icon: const Icon(Icons.delete),
+            icon: const Icon(Icons.delete_outline_rounded),
+            tooltip: 'Delete selected',
             onPressed: _deleteSelectedHearings,
           ),
         ],
@@ -160,14 +178,14 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
     if (_tabController.index == 2 && _selectedFolderIds.isNotEmpty) {
       return AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded),
           onPressed: () => setState(() => _selectedFolderIds.clear()),
         ),
         title: Text('${_selectedFolderIds.length} Selected'),
         actions: [
-          IconButton(icon: const Icon(Icons.star_outline), onPressed: () {}),
           IconButton(
-            icon: const Icon(Icons.delete),
+            icon: const Icon(Icons.delete_outline_rounded),
+            tooltip: 'Delete selected',
             onPressed: _deleteSelectedFolders,
           ),
         ],
@@ -179,7 +197,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
     }
 
     return AppBar(
-      title: Hero(tag: 'case_title_${c.id}', child: Text(c.title)),
+      title: Text(c.title),
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(64),
         child: _buildTabBar(),
@@ -193,12 +211,12 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
               ),
               IconButton(
                 onPressed: _edit,
-                icon: const Icon(Icons.edit),
+                icon: const Icon(Icons.edit_outlined),
                 tooltip: 'Edit',
               ),
               IconButton(
                 onPressed: _delete,
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(Icons.delete_outline_rounded),
                 tooltip: 'Delete',
               ),
             ]
@@ -213,8 +231,9 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
     HapticFeedback.selectionClick();
     final hearings = await AppDatabase.instance.getHearingsForCase(c.id);
     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final upcoming = hearings.where((h) => h.hearingDate.compareTo(today) >= 0).toList()
-      ..sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
+    final upcoming =
+        hearings.where((h) => h.hearingDate.compareTo(today) >= 0).toList()
+          ..sort((a, b) => a.hearingDate.compareTo(b.hearingDate));
 
     final lines = <String>[
       c.title,
@@ -273,19 +292,15 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
         tabs: [
           const Tab(text: 'Overview'),
           Tab(
-            child: StreamBuilder<List<DocumentFolder>>(
-              stream: AppDatabase.instance.watchDocumentFoldersForCase(
-                widget.caseId,
-              ),
-              builder: (ctx, snap) =>
-                  Text('Documents (${snap.data?.length ?? 0})'),
+            child: StreamBuilder<int>(
+              stream: _docFolderCount,
+              builder: (ctx, snap) => Text('Documents (${snap.data ?? 0})'),
             ),
           ),
           Tab(
-            child: StreamBuilder<List<Hearing>>(
-              stream: AppDatabase.instance.watchHearingsForCase(widget.caseId),
-              builder: (ctx, snap) =>
-                  Text('Hearings (${snap.data?.length ?? 0})'),
+            child: StreamBuilder<int>(
+              stream: _hearingCount,
+              builder: (ctx, snap) => Text('Hearings (${snap.data ?? 0})'),
             ),
           ),
         ],
@@ -382,7 +397,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
     );
     final cs = Theme.of(context).colorScheme;
     return StreamBuilder<List<Payment>>(
-      stream: AppDatabase.instance.watchPaymentsForCase(widget.caseId),
+      stream: _paymentsStream,
       builder: (context, snap) {
         final received = (snap.data ?? [])
             .where((p) => p.kind == 'fee_received')
@@ -396,14 +411,20 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: cs.primaryContainer,
-              child: Icon(Icons.payments_outlined, color: cs.onPrimaryContainer),
+              child: Icon(
+                Icons.payments_outlined,
+                color: cs.onPrimaryContainer,
+              ),
             ),
             title: const Text('Fees & payments'),
             subtitle: Text(subtitle),
             trailing: outstanding > 0 && agreed > 0
                 ? Text(
                     money.format(outstanding),
-                    style: TextStyle(color: cs.error, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: cs.error,
+                      fontWeight: FontWeight.bold,
+                    ),
                   )
                 : const Icon(Icons.chevron_right),
             onTap: () async {
@@ -423,7 +444,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
   Widget _deadlinesCard() {
     final cs = Theme.of(context).colorScheme;
     return StreamBuilder<List<CaseDeadline>>(
-      stream: AppDatabase.instance.watchDeadlinesForCase(widget.caseId),
+      stream: _deadlinesStream,
       builder: (context, snap) {
         final open = (snap.data ?? []).where((d) => !d.completed).toList()
           ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
@@ -435,9 +456,11 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
           final next = open.first;
           final due = DateTime.tryParse(next.dueDate);
           final days = due != null
-              ? DateTime(due.year, due.month, due.day)
-                  .difference(DateTime.now())
-                  .inDays
+              ? DateTime(
+                  due.year,
+                  due.month,
+                  due.day,
+                ).difference(DateTime.now()).inDays
               : null;
           subtitle = days != null
               ? '${next.title} — ${days < 0 ? 'overdue' : 'in $days day${days == 1 ? '' : 's'}'}'
@@ -448,8 +471,10 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: cs.tertiaryContainer,
-              child: Icon(Icons.event_available_outlined,
-                  color: cs.onTertiaryContainer),
+              child: Icon(
+                Icons.event_available_outlined,
+                color: cs.onTertiaryContainer,
+              ),
             ),
             title: const Text('Deadlines & appeals'),
             subtitle: Text(
@@ -483,7 +508,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
 
   Widget _hearingsTab() {
     return StreamBuilder<List<Hearing>>(
-      stream: AppDatabase.instance.watchHearingsForCase(widget.caseId),
+      stream: _hearingsStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(child: Text('Error: ${snapshot.error}'));
@@ -554,7 +579,7 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
 
   Widget _documentsTab() {
     return StreamBuilder<List<DocumentFolder>>(
-      stream: AppDatabase.instance.watchDocumentFoldersForCase(widget.caseId),
+      stream: _foldersStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(child: Text('Error: ${snapshot.error}'));
@@ -597,25 +622,24 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
                         'No document folders yet. Tap New folder to add one.',
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      itemCount: folders.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final folder = folders[index];
-                        final isSelected = _selectedFolderIds.contains(
-                          folder.id,
-                        );
-                        return FutureBuilder<int>(
-                          future: AppDatabase.instance.countImagesInFolder(
-                            folder.id,
+                  : StreamBuilder<Map<int, int>>(
+                      stream: _imageCounts,
+                      builder: (context, countSnap) {
+                        final counts = countSnap.data ?? const <int, int>{};
+                        return ListView.separated(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
                           ),
-                          builder: (context, countSnap) {
-                            final count = countSnap.data ?? 0;
+                          itemCount: folders.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final folder = folders[index];
+                            final isSelected = _selectedFolderIds.contains(
+                              folder.id,
+                            );
+                            final count = counts[folder.id] ?? 0;
                             return Card(
                               color: isSelected
                                   ? Theme.of(
@@ -629,8 +653,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
                                   count == 1 ? '1 image' : '$count images',
                                 ),
                                 trailing: isSelected
-                                    ? const Icon(Icons.check_circle)
-                                    : const Icon(Icons.chevron_right),
+                                    ? const Icon(Icons.check_circle_rounded)
+                                    : const Icon(Icons.chevron_right_rounded),
                                 onLongPress: () {
                                   setState(() {
                                     if (isSelected) {
@@ -651,19 +675,15 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
                                     });
                                     return;
                                   }
-                                  Navigator.of(context)
-                                      .push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => DocumentFolderScreen(
-                                            folderId: folder.id,
-                                            folderName: folder.name,
-                                            caseId: widget.caseId,
-                                          ),
-                                        ),
-                                      )
-                                      .then((_) {
-                                        if (mounted) setState(() {});
-                                      });
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => DocumentFolderScreen(
+                                        folderId: folder.id,
+                                        folderName: folder.name,
+                                        caseId: widget.caseId,
+                                      ),
+                                    ),
+                                  );
                                 },
                               ),
                             );
@@ -741,8 +761,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen>
         title: Text(h.purpose ?? 'Hearing'),
         subtitle: Text('$dateStr • $timeStr'),
         trailing: isSelected
-            ? const Icon(Icons.check_circle)
-            : const Icon(Icons.chevron_right),
+            ? const Icon(Icons.check_circle_rounded)
+            : const Icon(Icons.chevron_right_rounded),
         onLongPress: () {
           setState(() {
             if (isSelected) {

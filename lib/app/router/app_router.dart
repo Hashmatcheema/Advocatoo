@@ -49,17 +49,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: '/',
-                    builder: (context, state) {
-                      final ltm = ref.watch(
-                        appSettingsProvider.select((s) => s.largeText),
-                      );
-                      return HomeScreen(
-                        onProfileTap: () => context.push('/profile'),
-                        onDashboardTap: () => showDashboardSheet(context),
-                        onAddCase: () => context.push('/add-case'),
-                        largeText: ltm,
-                      );
-                    },
+                    builder: (context, state) => HomeScreen(
+                      onProfileTap: () => context.push('/profile'),
+                      onDashboardTap: () => showDashboardSheet(context),
+                      onAddCase: () => context.push('/add-case'),
+                    ),
                   ),
                 ],
               ),
@@ -67,12 +61,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: '/hearings',
-                    builder: (context, state) {
-                      final ltm = ref.watch(
-                        appSettingsProvider.select((s) => s.largeText),
-                      );
-                      return HearingsScreen(largeText: ltm);
-                    },
+                    builder: (context, state) => const HearingsScreen(),
                   ),
                 ],
               ),
@@ -80,12 +69,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: '/activity',
-                    builder: (context, state) {
-                      final ltm = ref.watch(
-                        appSettingsProvider.select((s) => s.largeText),
-                      );
-                      return ActivityScreen(largeText: ltm);
-                    },
+                    builder: (context, state) => const ActivityScreen(),
                   ),
                 ],
               ),
@@ -93,12 +77,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: '/menu',
-                    builder: (context, state) {
-                      final ltm = ref.watch(
-                        appSettingsProvider.select((s) => s.largeText),
-                      );
-                      return MenuPlaceholderScreen(largeText: ltm);
-                    },
+                    builder: (context, state) => const MenuPlaceholderScreen(),
                   ),
                 ],
               ),

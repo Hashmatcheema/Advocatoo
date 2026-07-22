@@ -50,7 +50,10 @@ class CaseContactsSection extends StatelessWidget {
               Card(
                 color: cs.surfaceContainerLowest,
                 child: ListTile(
-                  leading: Icon(Icons.contacts_outlined, color: cs.onSurfaceVariant),
+                  leading: Icon(
+                    Icons.contacts_outlined,
+                    color: cs.onSurfaceVariant,
+                  ),
                   title: const Text('No contacts yet'),
                   subtitle: const Text(
                     'Add the client and any other party to message them updates',
@@ -190,10 +193,7 @@ class _ContactTile extends StatelessWidget {
     final ok = await WhatsAppService.instance.send(c.phone, message);
     if (!context.mounted) return;
     if (!ok) {
-      showErrorFeedback(
-        context,
-        'Could not open WhatsApp for this number.',
-      );
+      showErrorFeedback(context, 'Could not open WhatsApp for this number.');
     }
   }
 }
@@ -208,7 +208,13 @@ class _ContactEditor extends StatefulWidget {
 }
 
 class _ContactEditorState extends State<_ContactEditor> {
-  static const _roles = ['Client', 'Petitioner', 'Respondent', 'Witness', 'Other'];
+  static const _roles = [
+    'Client',
+    'Petitioner',
+    'Respondent',
+    'Witness',
+    'Other',
+  ];
   late final TextEditingController _name;
   late final TextEditingController _phone;
   late String _role;
@@ -276,9 +282,9 @@ class _ContactEditorState extends State<_ContactEditor> {
         children: [
           Text(
             widget.contact != null ? 'Edit contact' : 'Add contact',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
           TextField(

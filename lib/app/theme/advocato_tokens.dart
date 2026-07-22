@@ -19,7 +19,6 @@ export 'advocato_motion.dart';
 class AdvocatoSpacing {
   AdvocatoSpacing._();
 
-  static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
@@ -27,32 +26,8 @@ class AdvocatoSpacing {
   static const double xl = 24;
   static const double xxl = 32;
 
-  /// Default screen edge padding.
-  static const EdgeInsets screen = EdgeInsets.all(lg);
-
   /// Default inset for card content.
   static const EdgeInsets card = EdgeInsets.all(14);
-}
-
-/// Soft, premium elevation. Apple-style: subtle shadow, never heavy.
-class AdvocatoElevation {
-  AdvocatoElevation._();
-
-  static List<BoxShadow> resting(ColorScheme cs) => [
-    BoxShadow(
-      color: cs.shadow.withValues(alpha: 0.05),
-      blurRadius: 12,
-      offset: const Offset(0, 4),
-    ),
-  ];
-
-  static List<BoxShadow> raised(ColorScheme cs) => [
-    BoxShadow(
-      color: cs.shadow.withValues(alpha: 0.10),
-      blurRadius: 20,
-      offset: const Offset(0, 8),
-    ),
-  ];
 }
 
 /// Consistent icon sizing.
@@ -62,7 +37,6 @@ class AdvocatoIconSize {
   static const double xs = 13;
   static const double sm = 16;
   static const double md = 20;
-  static const double lg = 24;
   static const double xl = 48;
 }
 
